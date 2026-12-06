@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>スプシ打3【伝説の寿司神】</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- 授業時間自動ロック＆管理者ロック画面 -->
+  <div id="lock-overlay">
+    <div class="lock-box">
+      <div class="lock-icon">🔒</div>
+      <h1 id="lock-title">現在は授業時間中のためロックされています</h1>
+      <p id="lock-desc">平日の授業時間帯（1〜6時間目）は自動的にプレイが制限されます。休み時間または放課後にお楽しみください。</p>
+      <button class="w-btn w-gold" onclick="openFeature('admin')">管理者解除メニュー</button>
+    </div>
+  </div>
+
+  <div class="noren-bar">
+    <div class="top-banner" id="top-banner">スプシ打3 公開！本家仕様カウンター・アート専用エンジン・オンライン対戦・4段階管理者実装</div>
+  </div>
+
+  <!-- 外枠：温かい白木フレーム -->
+  <div class="wood-board">
+    <!-- メニュー画面 -->
+    <div id="menu-screen">
+      <div class="top-bar-tools">
+        <span class="cloud-status" id="cloud-status">クラウド同期中...</span>
+        <div class="tool-btns">
+          <button class="sound-btn" id="btn-bgm" onclick="toggleBgm()">BGM: OFF</button>
+          <button class="sound-btn" id="btn-sound" onclick="toggleSound()">SE: ON</button>
+        </div>
+      </div>
+
+      <h1 class="game-title">スプシ打3 <span class="title-sub">〜極上の江戸前タイピング〜</span></h1>
+      <div class="shop-grade" id="hdr-shop">店舗Lv.1『屋台の寿司処』（お皿単価 +0%）</div>
+
+      <div class="status-pill-bar">
+        <span class="pill pill-money" id="hdr-money">所持金: 10,000 円</span>
+        <span class="pill pill-rank" id="hdr-rank">段位: 見習い</span>
+        <span class="pill pill-job" id="hdr-job">見習い板前 Lv.1</span>
+        <span class="pill pill-rebirth" id="hdr-rebirth">転生 ★0 (1.0倍)</span>
+      </div>
+
+      <div class="name-box-wrap">
+        <input type="text" id="player-name" class="name-input" value="tibigon" maxlength="14" onchange="saveName()">
+        <button class="w-btn w-gold" onclick="openFeature('ranking')">全国ランキング</button>
+        <button class="w-btn w-blue" onclick="openFeature('zukan')">ネタ図鑑</button>
+      </div>
+
+      <div class="play-mode-row">
+        <button class="mode-tab active" id="mode-normal" onclick="setPlayMode('normal')">普通</button>
+        <button class="mode-tab" id="mode-perfect" onclick="setPlayMode('perfect')">正確(1ミス終了・1.5倍)</button>
+        <button class="mode-tab" id="mode-speed" onclick="setPlayMode('speed')">速度(高速・1.2倍)</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="w-btn w-orange" onclick="startGame('easy')">お手軽 3,000円 (60秒)</button>
+        <button class="w-btn w-orange" onclick="startGame('normal')">お勧め 5,000円 (90秒)</button>
+        <button class="w-btn w-orange" onclick="startGame('hard')">高級 10,000円 (120秒)</button>
+        <button class="w-btn w-gold" onclick="startGame('god')">極上 20,000円 (150秒)</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="w-btn w-purple" onclick="openFeature('dungeon')">竜宮ダンジョン(表100/裏200層)</button>
+        <button class="w-btn w-purple" onclick="openFeature('job')">職業チェンジ＆スキルツリー</button>
+        <button class="w-btn w-purple" onclick="openFeature('boss')">ボス4体＆タイムアタック</button>
+        <button class="w-btn w-red" onclick="openFeature('match')">オンライン部屋対戦</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="w-btn w-red" onclick="openFeature('fighter')">ファイターガチャ＆育成</button>
+        <button class="w-btn w-green" onclick="openFeature('shopUpgrade')">お店の拡張</button>
+        <button class="w-btn w-blue" onclick="openFeature('bait')">バイト＆新メニュー</button>
+        <button class="w-btn w-amber" onclick="openFeature('interior')">ショップ＆模様替え</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="w-btn w-purple" onclick="openFeature('gacha')">寿司ガチャ(全10弾)</button>
+        <button class="w-btn w-orange" onclick="openFeature('slot')">本格パチスロ</button>
+        <button class="w-btn w-green" onclick="openFeature('derby')">寿司ダービー</button>
+        <button class="w-btn w-gray" onclick="openFeature('titles')">称号図鑑</button>
+        <button class="w-btn w-orange" onclick="openFeature('quest')">実績・転生・呪文</button>
+      </div>
+    </div>
+
+    <!-- 本家寿司打風プレイ画面 -->
+    <div id="game-screen" style="display:none;">
+      <!-- 上部白木ヘッダー：残り秒数＆連打メーター -->
+      <div class="wood-header">
+        <div class="time-readout">残り<span id="hud-time">060</span>秒</div>
+        <div class="streak-area">
+          <div class="streak-title">連打メーター</div>
+          <div class="streak-bar-bg">
+            <div class="streak-bar-fill" id="streak-fill"></div>
+          </div>
+          <div class="streak-marks">
+            <span>1秒追加↑</span>
+            <span>1秒追加↑</span>
+            <span>2秒追加↑</span>
+            <span>3秒追加↑</span>
+          </div>
+        </div>
+        <button class="w-btn w-gray" style="padding:5px 12px;" onclick="abortGame()">やめる</button>
+      </div>
+
+      <!-- オンライン対戦バー -->
+      <div class="online-bar" id="ghost-box" style="display:none;">
+        <div id="ghost-label">オンライン対戦中</div>
+        <div class="ghost-track">
+          <div class="ghost-fill-me" id="ghost-me"></div>
+          <div class="ghost-fill-ai" id="ghost-ai"></div>
+        </div>
+      </div>
+
+      <!-- 中央カウンターレーン：緑壁・木製レーン・醤油小皿・湯呑み・二貫寿司・黒板札 -->
+      <div class="counter-stage" id="sushi-lane">
+        <div class="counter-wall"></div>
+        <div class="counter-belt" id="conveyor-belt"></div>
+        <div class="counter-table"></div>
+
+        <!-- 手前の小皿醤油＆湯呑み（art.jsで描画） -->
+        <div id="prop-shoyu"></div>
+        <div id="prop-tea"></div>
+
+        <!-- 流れてくるお皿＋二貫お寿司 -->
+        <div id="plate-unit">
+          <div id="sushi-art-box"></div>
+        </div>
+
+        <!-- 本家風・黒い半透明のタイピング札 -->
+        <div class="typing-card" id="type-panel">
+          <div class="jp-target" id="jp-target">まぐろ</div>
+          <div class="ro-target"><span id="ro-done" class="ro-done"></span><span id="ro-left" class="ro-left">maguro</span></div>
+        </div>
+
+        <div id="float-notice"></div>
+      </div>
+
+      <!-- 下部白木フッター：スコア＆色別お皿枚数カウント -->
+      <div class="wood-footer">
+        <div class="total-score-box">スコア <strong id="hud-score">0</strong>円</div>
+        <div class="plate-counts">
+          <span class="pc-item"><i class="dot-white"></i>¥100×<b id="cnt-0">00</b></span>
+          <span class="pc-item"><i class="dot-green"></i>¥180×<b id="cnt-1">00</b></span>
+          <span class="pc-item"><i class="dot-red"></i>¥240×<b id="cnt-2">00</b></span>
+          <span class="pc-item"><i class="dot-silver"></i>¥380×<b id="cnt-3">00</b></span>
+          <span class="pc-item"><i class="dot-gold"></i>¥500×<b id="cnt-4">00</b></span>
+        </div>
+        <div class="od-badge" id="hud-od">通常</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下部隅ボタン -->
+  <div class="bottom-corner-bar">
+    <div class="corner-left">
+      <button class="corner-btn cb-cyan" onclick="openFeature('pet')">ペット育成</button>
+      <button class="corner-btn cb-green" onclick="openFeature('stock')">イベント・株</button>
+    </div>
+    <div class="corner-right">
+      <button class="corner-btn cb-gold" onclick="openFeature('admin')">最高権力者メニュー</button>
+    </div>
+  </div>
+
+  <!-- 共通モーダル -->
+  <div class="modal-bg" id="modal-box">
+    <div class="modal-card">
+      <div class="modal-head"><h2 id="modal-title">メニュー</h2><button class="w-btn w-gray" style="padding:5px 12px;" onclick="closeModal()">閉じる</button></div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="art.js"></script>
+  <script src="typing.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
