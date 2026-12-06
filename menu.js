@@ -12,22 +12,38 @@ function closeModal() {
 
 function openFeature(type) {
   const map = {
-    ranking: renderRanking, zukan: renderZukan, dungeon: renderDungeonLobby,
+    ranking: () => renderRanking("score"), zukan: renderZukan, dungeon: renderDungeonLobby,
     job: renderJobs, boss: renderBossAndTA, match: renderMatching,
     fighter: renderFighters, shopUpgrade: renderShopUpgrade, bait: renderBaitAndMenu,
     interior: renderInterior, gacha: renderGacha, slot: renderSlot,
     derby: renderDerby, titles: renderTitles, quest: renderQuestAndRebirth,
-    pet: renderPet, stock: renderStock, admin: renderAdmin
+    pet: renderPet, stock: renderStock, admin: () => openAdminAction("monitor")
   };
   if (map[type]) map[type]();
 }
 
-async function renderRanking() {
-  openModal("全国寿司職人ランキング", "<p>クラウドから最新ランキングを取得中...</p>");
+async function renderRanking(tab = "score") {
+  openModal("🏆 全国寿司職人ランキング（各部門TOP10）", "<p>クラウドから最新データを集計中...</p>");
   await pullCloud();
-  const list = cloudCache.ranking || new Array();
-  const rows = list.length ? list.map((r, i) => "<div class='list-card'><div><strong>#" + (i + 1) + " " + r.name + "</strong> <span style='font-size:0.8rem;color:#b8860b;'>[" + (r.title || "板前") + "]</span></div><strong>" + Number(r.score).toLocaleString() + "円 (" + r.combo + "コンボ)</strong></div>").join("") : "<p>まだランキング記録がありません。</p>";
-  openModal("全国寿司職人ランキング", rows);
+  const tabsHtml =
+    "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" +
+    "<button class='w-btn " + (tab === "score" ? "w-red" : "w-gray") + "' style='padding:6px 12px;' onclick='renderRanking(\"score\")'>🍣 最高スコア TOP10</button>" +
+    "<button class='w-btn " + (tab === "money" ? "w-gold" : "w-gray") + "' style='padding:6px 12px;' onclick='renderRanking(\"money\")'>💰 所持金大富豪 TOP10</button>" +
+    "<button class='w-btn " + (tab === "typed" ? "w-blue" : "w-gray") + "' style='padding:6px 12px;' onclick='renderRanking(\"typed\")'>⌨️ 累計打数 TOP10</button></div>";
+
+  let rows = "";
+  const allUsers = Object.values(cloudCache.users || {});
+  if (tab === "score") {
+    const list = (cloudCache.ranking || new Array()).slice(0, 10);
+    rows = list.length ? list.map((r, i) => "<div class='list-card'><div><strong>#" + (i + 1) + " " + r.name + "</strong> <span style='font-size:0.8rem;color:#b8860b;'>[" + (r.title || "板前") + "]</span></div><strong>" + Number(r.score || 0).toLocaleString() + "円 (" + (r.combo || 0) + "コンボ)</strong></div>").join("") : "<p>まだスコア記録がありません。</p>";
+  } else if (tab === "money") {
+    const list = allUsers.slice().sort((a, b) => Number(b.money || 0) - Number(a.money || 0)).slice(0, 10);
+    rows = list.length ? list.map((u, i) => "<div class='list-card'><div><strong>#" + (i + 1) + " " + u.name + "</strong> <span style='font-size:0.8rem;color:#7c3aed;'>[転生★" + (u.rebirth || 0) + " / 店舗Lv." + (u.shopLv || 1) + "]</span></div><strong style='color:#b45309;'>" + Number(u.money || 0).toLocaleString() + " 円</strong></div>").join("") : "<p>まだプレイヤーデータがありません。</p>";
+  } else if (tab === "typed") {
+    const list = allUsers.slice().sort((a, b) => Number(b.totalTyped || 0) - Number(a.totalTyped || 0)).slice(0, 10);
+    rows = list.length ? list.map((u, i) => "<div class='list-card'><div><strong>#" + (i + 1) + " " + u.name + "</strong> <span style='font-size:0.8rem;color:#0369a1;'>[最大" + (u.maxCombo || 0) + "連打]</span></div><strong style='color:#1d4ed8;'>累計 " + Number(u.totalTyped || 0).toLocaleString() + " 打</strong></div>").join("") : "<p>まだ打数データがありません。</p>";
+  }
+  openModal("🏆 全国寿司職人ランキング（各部門TOP10）", tabsHtml + rows);
 }
 
 function renderZukan() {
@@ -44,7 +60,6 @@ function upgradeDex(id) {
   if (saveData.money < cost || info.star >= 10) return;
   saveData.money -= cost; info.star++; saveData.zukan[id] = info; SFX.win(); persist(); renderZukan();
 }
-
 function renderDungeonLobby() {
   const abUnlocked = saveData.dungeonFloor >= 100 || saveData.rebirth >= 1;
   openModal("竜宮寿司ダンジョン（表100層 / 裏・深淵200層）",
@@ -109,6 +124,7 @@ async function joinOnlineRoom() {
     }
   }, 2000);
 }
+
 function renderJobs() {
   let html = "<h3 style='margin-bottom:8px;'>職業チェンジ</h3>";
   for (const [k, j] of Object.entries(JOBS)) {
@@ -195,7 +211,6 @@ function addCustomMenu() {
 function deleteCustomMenu(idx) {
   saveData.customMenus.splice(idx, 1); SFX.miss(); persist(); renderBaitAndMenu();
 }
-
 function renderInterior() {
   const items = new Array({ name: "標準の白木カウンター", cost: 0 }, { name: "江戸前・総檜カウンター", cost: 10000 }, { name: "黄金の純金回転レーン", cost: 50000 }, { name: "銀河宇宙ネオンカウンター", cost: 200000 });
   const html = items.map(it =>
@@ -305,7 +320,6 @@ function renderTitles() {
   }).join("");
   openModal("称号図鑑", html);
 }
-
 function renderQuestAndRebirth() {
   saveData.unlockedTrophies = saveData.unlockedTrophies || new Array();
   const canRb = (saveData.shopLv >= 3 || saveData.totalTyped >= 300) && saveData.rebirth < 10;
@@ -353,6 +367,7 @@ function renderPet() {
     "</div></div>"
   );
 }
+
 function renderStock() {
   openModal("イベント・寿司市場株",
     "<p style='margin-bottom:8px;'>現在のマグロ株価: <strong style='color:#d62828;font-size:1.2rem;'>" + saveData.stockPrice.toLocaleString() + " 円</strong> (保有株: <strong>" + saveData.stockShares + " 株</strong>)</p>" +
@@ -365,140 +380,20 @@ function renderStock() {
 function buyStock() { if (saveData.money >= saveData.stockPrice) { saveData.money -= saveData.stockPrice; saveData.stockShares++; persist(); renderStock(); } }
 function sellStock() { if (saveData.stockShares > 0) { saveData.money += saveData.stockPrice; saveData.stockShares--; SFX.win(); persist(); renderStock(); } }
 function fluctuateStock() { saveData.stockPrice = Math.max(200, saveData.stockPrice + Math.floor((Math.random() - 0.45) * 450)); persist(); renderStock(); }
-async function sha256(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function renderAdmin() {
-  await pullCloud();
-  const hasHash = cloudCache.adminHash || localStorage.getItem("sushida3_local_admin_hash");
-  if (!hasHash) {
-    openModal("最高権力者パスワードの初回設定",
-      "<p style='margin-bottom:10px;'>あなた専用のパスワードを設定してください（暗号化保存されます）。</p>" +
-      "<div style='display:flex;gap:8px;flex-wrap:wrap;'><input type='password' id='init-god-pass' class='name-input' placeholder='新しいパスワード(4文字以上)'>" +
-      "<button class='w-btn w-gold' onclick='setupInitialGodPass()'>登録</button></div>"
-    );
-    return;
-  }
-  if (adminRole === "none") {
-    openModal("最高権力者認証",
-      "<p style='margin-bottom:10px;'>管理者パスワードを入力してください。</p>" +
-      "<div style='display:flex;gap:8px;flex-wrap:wrap;'><input type='password' id='adm-pass-in' class='name-input' placeholder='パスワード'>" +
-      "<button class='w-btn w-gold' onclick='checkAdminPass()'>認証</button></div>"
-    );
-    return;
-  }
-  const userEntries = Object.values(cloudCache.users || {});
-  const userRows = userEntries.length ? userEntries.map(u => {
-    const isBan = (cloudCache.banned || new Array()).includes(u.uid);
-    return "<div class='list-card' style='flex-direction:column;align-items:stretch;'>" +
-      "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;'>" +
-      "<div><strong>" + u.name + "</strong> (" + u.uid + ") " + (isBan ? "<span style='color:#dc2626;'>[BAN]</span>" : "") +
-      "<div style='font-size:0.82rem;'>所持金: <strong>" + Number(u.money || 0).toLocaleString() + "円</strong> / 転生★" + (u.rebirth || 0) + " / 店舗Lv." + (u.shopLv || 1) + " / <b style='color:#0369a1;'>合言葉: [" + (u.pin || "未設定") + "]</b></div></div>" +
-      "<div style='display:flex;gap:4px;'>" +
-      "<button class='w-btn w-blue' style='padding:4px 8px;font-size:0.75rem;' onclick='adminEditUser(\"" + u.uid + "\")'>編集</button>" +
-      "<button class='w-btn w-amber' style='padding:4px 8px;font-size:0.75rem;' onclick='adminToggleBan(\"" + u.uid + "\")'>" + (isBan ? "解除" : "BAN") + "</button>" +
-      "<button class='w-btn w-red' style='padding:4px 8px;font-size:0.75rem;' onclick='adminDeleteUser(\"" + u.uid + "\")'>削除</button></div></div>" +
-      "<div style='display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;'>" +
-      "<button class='w-btn w-gray' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + u.uid + "\",\"ink\")'>墨汁</button>" +
-      "<button class='w-btn w-purple' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + u.uid + "\",\"speed\")'>超加速</button>" +
-      "<button class='w-btn w-orange' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + u.uid + "\",\"combo\")'>コンボ破壊</button>" +
-      "<button class='w-btn w-green' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + u.uid + "\",\"wasabi\")'>わさび</button></div></div>";
-  }).join("") : "<p>登録ユーザーなし</p>";
-
-  openModal("最高権力者パネル",
-    "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'>" +
-    "<button class='w-btn w-gold' onclick='saveData.money+=1000000;SFX.win();persist(true);renderAdmin();'>+100万円</button>" +
-    "<button class='w-btn w-purple' onclick='saveData.rebirth++;SFX.win();persist(true);renderAdmin();'>転生+1</button>" +
-    "<button class='w-btn w-green' onclick='saveData.shopLv=8;SFX.win();persist(true);renderAdmin();'>店舗Lv.8</button>" +
-    "<button class='w-btn w-orange' onclick='adminGiftAll()'>全員配布</button>" +
-    "<button class='w-btn w-red' onclick='adminResetRanking()'>ランク初期化</button></div>" +
-    "<div style='margin-bottom:10px;'><input id='adm-banner-txt' class='name-input' style='width:65%;' value='" + (cloudCache.banner || "") + "'> <button class='w-btn w-blue' onclick='adminUpdateBanner()'>バナー変更</button></div>" +
-    "<div class='list-card'><div>授業ロック: <code>" + (cloudCache.schoolLockMode || "auto") + "</code></div><div style='display:flex;gap:4px;'><button class='w-btn w-blue' style='padding:4px 8px;font-size:0.78rem;' onclick='adminSetLock(\"auto\")'>自動</button><button class='w-btn w-red' style='padding:4px 8px;font-size:0.78rem;' onclick='adminSetLock(\"force_on\")'>ロック</button><button class='w-btn w-green' style='padding:4px 8px;font-size:0.78rem;' onclick='adminSetLock(\"force_off\")'>開放</button></div></div>" +
-    "<div class='list-card'><div>PASS変更</div><div style='display:flex;gap:4px;'><input id='new-god-pass' type='password' class='name-input' style='width:140px;'><button class='w-btn w-gold' style='padding:4px 10px;' onclick='adminChangePass()'>保存</button></div></div>" +
-    "<h3 style='margin:8px 0;'>プレイヤー・合言葉管理＆妨害</h3>" + userRows
-  );
-}
-async function setupInitialGodPass() {
-  const np = document.getElementById("init-god-pass").value.trim();
-  if (np.length < 4) { alert("4文字以上のパスワードにしてください。"); return; }
-  const h = await sha256(np);
-  cloudCache.adminHash = h;
-  localStorage.setItem("sushida3_local_admin_hash", h);
-  adminRole = "god";
-  localStorage.setItem(OWNER_KEY, "true");
-  updateAdminButtonVisibility();
-  await pushCloud((db) => { db.adminHash = h; delete db.adminPass; });
-  SFX.win(); alert("最高権力者パスワードを登録しました！"); renderAdmin();
-}
-
-async function checkAdminPass() {
-  const v = document.getElementById("adm-pass-in").value.trim();
-  const h = await sha256(v);
-  const localHash = localStorage.getItem("sushida3_local_admin_hash");
-  if ((cloudCache.adminHash && h === cloudCache.adminHash) || (localHash && h === localHash)) {
-    adminRole = "god";
-  } else { SFX.miss(); alert("パスワードが違います！"); return; }
-  localStorage.setItem(OWNER_KEY, "true");
-  updateAdminButtonVisibility();
-  SFX.win(); checkSchoolTimeLock(); renderAdmin();
-}
-
-async function adminChangePass() {
-  const np = document.getElementById("new-god-pass").value.trim();
-  if (np.length < 4) { alert("4文字以上のパスワードにしてください。"); return; }
-  const h = await sha256(np);
-  cloudCache.adminHash = h;
-  localStorage.setItem("sushida3_local_admin_hash", h);
-  await pushCloud((db) => { db.adminHash = h; delete db.adminPass; });
-  SFX.win(); alert("新しいパスワードを保存しました！");
-}
-
-async function adminEditUser(uid) {
-  const u = (cloudCache.users || {})[uid];
-  if (!u) return;
-  const newMoney = prompt(u.name + " の新しい所持金:", u.money);
-  if (newMoney === null || isNaN(Number(newMoney))) return;
-  const newRebirth = prompt(u.name + " の転生回数:", u.rebirth || 0);
-  if (newRebirth === null || isNaN(Number(newRebirth))) return;
-  const newShop = prompt(u.name + " の店舗Lv(1〜8):", u.shopLv || 1);
-  if (newShop === null || isNaN(Number(newShop))) return;
-  const newPin = prompt(u.name + " の合言葉:", u.pin || "");
-  if (newPin === null) return;
-  await pushCloud((db) => {
-    if (db.users[uid]) {
-      db.users[uid].money = Number(newMoney);
-      db.users[uid].rebirth = Math.min(10, Math.max(0, Number(newRebirth)));
-      db.users[uid].shopLv = Math.min(8, Math.max(1, Number(newShop)));
-      if (newPin.trim()) db.users[uid].pin = newPin.trim();
-      db.users[uid].adminEditedAt = Date.now();
-    }
-  });
-  SFX.win(); renderAdmin();
-}
-
-async function adminSendTroll(uid, type) {
-  await pushCloud((db) => { db.trolls = db.trolls || {}; db.trolls[uid] = { id: "T_" + Date.now(), type: type, time: Date.now() }; });
-  SFX.win(); notifyLane("妨害 [" + type + "] を送信しました！");
-}
-async function adminSetLock(mode) { await pushCloud((db) => { db.schoolLockMode = mode; }); SFX.win(); renderAdmin(); }
-async function adminUpdateBanner() { const txt = document.getElementById("adm-banner-txt").value; await pushCloud((db) => { db.banner = txt; }); document.getElementById("top-banner").textContent = txt; alert("バナーを更新しました！"); }
-async function adminGiftAll() { const val = prompt("全員配布金額:", "50000"); if (val === null || isNaN(Number(val))) return; const add = Number(val); await pushCloud((db) => { Object.values(db.users || {}).forEach(u => { u.money = Number(u.money || 0) + add; u.adminEditedAt = Date.now(); }); }); saveData.money += add; persist(false); SFX.win(); renderAdmin(); }
-async function adminDeleteUser(uid) { if (!confirm("完全削除しますか？")) return; await pushCloud((db) => { delete db.users[uid]; db.ranking = (db.ranking || new Array()).filter(r => r.uid !== uid); }); SFX.miss(); renderAdmin(); }
-async function adminToggleBan(uid) { await pushCloud((db) => { db.banned = db.banned || new Array(); if (db.banned.includes(uid)) db.banned = db.banned.filter(x => x !== uid); else db.banned.push(uid); }); renderAdmin(); }
-async function adminResetRanking() { if (!confirm("ランキング初期化？")) return; await pushCloud((db) => { db.ranking = new Array(); }); alert("初期化しました！"); }
 
 const OWNER_KEY = "sushida3_is_owner_device";
-function updateAdminButtonVisibility() {
-  const isUrlOwner = new URLSearchParams(window.location.search).get("owner") === "1" || new URLSearchParams(window.location.search).get("setup") === "owner";
-  if (isUrlOwner) localStorage.setItem(OWNER_KEY, "true");
-  const isOwnerDevice = localStorage.getItem(OWNER_KEY) === "true";
-  const box = document.getElementById("admin-corner");
-  if (box) box.style.display = (adminRole !== "none" || isOwnerDevice || isUrlOwner) ? "flex" : "none";
-}
 let ownerTapCount = 0, ownerTapTimer = null;
-function secretOwnerTap() { ownerTapCount++; clearTimeout(ownerTapTimer); ownerTapTimer = setTimeout(() => { ownerTapCount = 0; }, 2000); if (ownerTapCount >= 5) { ownerTapCount = 0; localStorage.setItem(OWNER_KEY, "true"); updateAdminButtonVisibility(); openFeature("admin"); } }
+function secretOwnerTap() {
+  ownerTapCount++; clearTimeout(ownerTapTimer);
+  ownerTapTimer = setTimeout(() => { ownerTapCount = 0; }, 2000);
+  if (ownerTapCount >= 5) {
+    ownerTapCount = 0; localStorage.setItem(OWNER_KEY, "true");
+    if (typeof updateAdminButtonVisibility === "function") updateAdminButtonVisibility();
+    openAdminAction("monitor");
+  }
+}
 
-persist(true); pullCloud(); updateAdminButtonVisibility();
+persist(true);
+pullCloud();
+if (typeof updateAdminButtonVisibility === "function") updateAdminButtonVisibility();
 setInterval(() => { pullCloud(); checkSchoolTimeLock(); }, 6000);
