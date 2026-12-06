@@ -1,11 +1,12 @@
 const CLOUD_URL = "https://api." + "npoint.io/" + "3fa894aac908ddb315fc";
 let adminRole = "none";
-let trollState = { speedMul: 1, lastTrollId: "" };
+let trollState = { speedMul: 1, lastTrollId: "", lastVoiceId: "" };
 
 let cloudCache = {
   users: {}, banned: new Array(),
-  banner: "スプシ打3 ULTRA！合言葉クラウド保存・寿司ネタ30種・リアルタイム妨害・完全同期実装",
-  ranking: new Array(), adminHash: "", schoolLockMode: "auto", trolls: {}, rooms: {}
+  banner: "スプシ打3 ULTRA！合言葉クラウド保存・寿司ネタ30種・12種リアルタイム妨害・完全同期実装",
+  ranking: new Array(), adminHash: "", schoolLockMode: "auto", trolls: {}, rooms: {},
+  liveScreens: {}, godVoice: null, serverFeverUntil: 0
 };
 
 function checkSchoolTimeLock() {
@@ -44,41 +45,64 @@ function applyIncomingCloudEffects() {
     localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
     updateAllUI();
   }
+  const gv = cloudCache.godVoice;
+  if (gv && gv.id && gv.id !== trollState.lastVoiceId && (Date.now() - gv.time < 12000)) {
+    trollState.lastVoiceId = gv.id; SFX.win();
+    const banner = document.createElement("div");
+    banner.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#facc15,#b45309);color:#1c1917;border:4px solid #fff;padding:16px 28px;border-radius:16px;font-size:1.35rem;font-weight:900;z-index:10000;box-shadow:0 12px 35px rgba(0,0,0,0.7);text-align:center;";
+    banner.innerHTML = "📢【最高権力者・神の声】<br>" + gv.text;
+    document.body.appendChild(banner); setTimeout(() => banner.remove(), 6000);
+  }
   const troll = (cloudCache.trolls || {})[saveData.uid] || (cloudCache.trolls || {})["ALL"];
   if (troll && troll.id && troll.id !== trollState.lastTrollId && (Date.now() - troll.time < 15000)) {
-    trollState.lastTrollId = troll.id;
-    SFX.miss();
+    trollState.lastTrollId = troll.id; SFX.miss();
+    const stage = document.getElementById("sushi-lane") || document.body;
     if (troll.type === "ink") {
       const div = document.createElement("div"); div.className = "ink-splat";
-      document.body.appendChild(div); setTimeout(() => div.remove(), 5500);
-      notifyLane("墨汁妨害を受けた！！前が見えない！");
+      document.body.appendChild(div); setTimeout(() => div.remove(), 5500); notifyLane("墨汁妨害を受けた！");
     } else if (troll.type === "speed") {
-      trollState.speedMul = 2.6;
-      notifyLane("高速レーン妨害！お寿司が爆速化！");
-      setTimeout(() => { trollState.speedMul = 1; }, 8000);
+      trollState.speedMul = 2.6; notifyLane("高速レーン妨害！"); setTimeout(() => { trollState.speedMul = 1; }, 8000);
     } else if (troll.type === "combo") {
       if (typeof gState !== "undefined" && gState.active) { gState.combo = 0; gState.streakGauge = 0; refreshHud(); }
-      notifyLane("衝撃波妨害！コンボが吹き飛んだ！");
+      notifyLane("衝撃波妨害！コンボ破壊！");
     } else if (troll.type === "wasabi") {
       const div = document.createElement("div"); div.className = "wasabi-flash";
-      document.body.appendChild(div); setTimeout(() => div.remove(), 6000);
-      notifyLane("激辛わさび爆弾！画面大揺れ！");
+      document.body.appendChild(div); setTimeout(() => div.remove(), 6000); notifyLane("激辛わさび爆弾！");
+    } else if (troll.type === "mirror") {
+      stage.style.transform = "scaleX(-1)"; notifyLane("左右ミラー反転妨害！"); setTimeout(() => { stage.style.transform = ""; }, 7000);
+    } else if (troll.type === "upside") {
+      stage.style.transform = "rotate(180deg)"; notifyLane("画面上下さかさま妨害！"); setTimeout(() => { stage.style.transform = ""; }, 7000);
+    } else if (troll.type === "blur") {
+      stage.style.filter = "blur(6px)"; notifyLane("モザイクぼかし妨害！"); setTimeout(() => { stage.style.filter = ""; }, 6000);
+    } else if (troll.type === "blackout") {
+      const bk = document.createElement("div"); bk.style.cssText = "position:fixed;inset:0;background:#000;z-index:9998;pointer-events:none;";
+      document.body.appendChild(bk); setTimeout(() => bk.remove(), 4000); notifyLane("停電妨害！");
+    } else if (troll.type === "fakeend") {
+      openModal("お会計（フェイント！）", "<p style='font-size:1.3rem;color:#dc2626;font-weight:bold;'>なんちゃって！まだプレイ中だよ！</p>");
+      setTimeout(() => closeModal(), 2200);
+    } else if (troll.type === "giant") {
+      const art = document.getElementById("sushi-art-box");
+      if (art) { art.style.transform = "scale(3.4)"; setTimeout(() => { art.style.transform = ""; }, 6000); }
+      notifyLane("巨大寿司隠し妨害！");
+    } else if (troll.type === "tax10") {
+      if (typeof gState !== "undefined" && gState.active) { gState.score = Math.floor(gState.score * 0.9); refreshHud(); }
+      notifyLane("スリ被害！スコア10%没収！");
+    } else if (troll.type === "shuffle") {
+      if (typeof gState !== "undefined" && gState.active && typeof spawnSushi === "function") spawnSushi();
+      notifyLane("お寿司強制チェンジ！");
     }
   }
 }
 
 async function pullCloud() {
   try {
-    const res = await fetch(CLOUD_URL);
-    if (!res.ok) return;
-    const data = await res.json();
-    cloudCache = Object.assign(cloudCache, data);
+    const res = await fetch(CLOUD_URL); if (!res.ok) return;
+    const data = await res.json(); cloudCache = Object.assign(cloudCache, data);
     if (cloudCache.banner) document.getElementById("top-banner").textContent = cloudCache.banner;
     const st = document.getElementById("cloud-status");
     if (st) { st.textContent = "クラウド同期済"; st.style.color = "#16a34a"; }
     if ((cloudCache.banned || new Array()).includes(saveData.uid)) {
-      document.body.innerHTML = "<div style='padding:40px;text-align:center;'><h1>アクセス制限</h1><p>管理者により利用停止されています。</p></div>";
-      return;
+      document.body.innerHTML = "<div style='padding:40px;text-align:center;'><h1>アクセス制限</h1><p>管理者により利用停止されています。</p></div>"; return;
     }
     applyIncomingCloudEffects();
     if (typeof updateAdminButtonVisibility === "function") updateAdminButtonVisibility();
@@ -88,15 +112,12 @@ async function pullCloud() {
 
 async function pushCloud(fn) {
   try {
-    const res = await fetch(CLOUD_URL);
-    const latest = res.ok ? await res.json() : cloudCache;
-    cloudCache = Object.assign(cloudCache, latest);
-    fn(cloudCache);
+    const res = await fetch(CLOUD_URL); const latest = res.ok ? await res.json() : cloudCache;
+    cloudCache = Object.assign(cloudCache, latest); fn(cloudCache);
     await fetch(CLOUD_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cloudCache) });
     updateAllUI(); checkSchoolTimeLock();
   } catch (e) {}
 }
-
 let soundOn = true, bgmOn = false, bgmTimer = null, bgmStep = 0;
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playTone(freq, type, dur, vol = 0.07) {
@@ -156,7 +177,6 @@ function loopFx() {
   requestAnimationFrame(loopFx);
 }
 loopFx();
-
 const SAVE_KEY = "sushida3_ultra_v3";
 const defaultSave = {
   uid: "U_" + Math.random().toString(36).slice(2, 9).toUpperCase(),
@@ -201,17 +221,13 @@ async function loadFromCloudByPin() {
   updateAllUI(); SFX.win();
   alert("おかえりなさい " + saveData.name + " さん！クラウドからセーブデータを復元しました！");
 }
-const SHOPS = new Array(
-  { lv: 1, name: "屋台の寿司処", bonus: 0, cost: 0 },
-  { lv: 2, name: "商店街の回転寿司", bonus: 5, cost: 15000 },
-  { lv: 3, name: "駅前の人気寿司店", bonus: 10, cost: 40000 },
-  { lv: 4, name: "築地場外の老舗", bonus: 15, cost: 100000 },
-  { lv: 5, name: "銀座の高級カウンター", bonus: 20, cost: 250000 },
-  { lv: 6, name: "天空タワー展望寿司", bonus: 25, cost: 600000 },
-  { lv: 7, name: "海底竜宮城本店", bonus: 30, cost: 1500000 },
-  { lv: 8, name: "銀河宇宙ステーション本店", bonus: 35, cost: 3500000 }
-);
 
+const SHOPS = new Array(
+  { lv: 1, name: "屋台の寿司処", bonus: 0, cost: 0 }, { lv: 2, name: "商店街の回転寿司", bonus: 5, cost: 15000 },
+  { lv: 3, name: "駅前の人気寿司店", bonus: 10, cost: 40000 }, { lv: 4, name: "築地場外の老舗", bonus: 15, cost: 100000 },
+  { lv: 5, name: "銀座の高級カウンター", bonus: 20, cost: 250000 }, { lv: 6, name: "天空タワー展望寿司", bonus: 25, cost: 600000 },
+  { lv: 7, name: "海底竜宮城本店", bonus: 30, cost: 1500000 }, { lv: 8, name: "銀河宇宙ステーション本店", bonus: 35, cost: 3500000 }
+);
 const JOBS = {
   apprentice: { name: "見習い板前", desc: "バランス型（売上+5%）", mul: 1.05, atk: 1.05, skillName: "一閃・三枚おろし" },
   fugu:       { name: "精密のふぐ調理師", desc: "単価+25%", mul: 1.25, atk: 1.25, skillName: "猛毒テトロド斬り" },
@@ -227,10 +243,8 @@ function getDanRank() {
   if (t >= 500) return "一人前板前";
   return "見習い";
 }
-
 function updateAllUI() {
-  const shop = SHOPS[saveData.shopLv - 1] || SHOPS[0];
-  const job = JOBS[saveData.job] || JOBS.apprentice;
+  const shop = SHOPS[saveData.shopLv - 1] || SHOPS[0], job = JOBS[saveData.job] || JOBS.apprentice;
   const jLv = Math.floor((saveData.jobExp[saveData.job] || 0) / 100) + 1;
   document.getElementById("player-name").value = saveData.name;
   const pinEl = document.getElementById("player-pin");
