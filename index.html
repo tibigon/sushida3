@@ -19,7 +19,7 @@
   </div>
 
   <div class="noren-bar">
-    <div class="top-banner" id="top-banner">スプシ打3 ULTRA！寿司ネタ30種・高級カウンター演出・リアルタイム妨害・完全クラウド同期実装</div>
+    <div class="top-banner" id="top-banner">スプシ打3 ULTRA！合言葉クラウド保存・寿司ネタ30種・リアルタイム妨害・完全同期実装</div>
   </div>
 
   <div class="wood-board">
@@ -43,9 +43,11 @@
       </div>
 
       <div class="name-box-wrap">
-        <input type="text" id="player-name" class="name-input" maxlength="14" onchange="saveName()">
-        <button class="w-btn w-gold" onclick="openFeature('ranking')">全国ランキング</button>
-        <button class="w-btn w-blue" onclick="openFeature('zukan')">ネタ図鑑(30種)</button>
+        <input type="text" id="player-name" class="name-input" placeholder="プレイヤー名" maxlength="14" onchange="saveName()">
+        <input type="text" id="player-pin" class="name-input" placeholder="合言葉(4桁)" maxlength="8" style="width:125px;" onchange="savePin()">
+        <button class="w-btn w-green" style="padding:7px 12px;" onclick="loadFromCloudByPin()">続きから読込</button>
+        <button class="w-btn w-gold" style="padding:7px 12px;" onclick="openFeature('ranking')">ランキング</button>
+        <button class="w-btn w-blue" style="padding:7px 12px;" onclick="openFeature('zukan')">図鑑(30種)</button>
       </div>
 
       <div class="play-mode-row">
