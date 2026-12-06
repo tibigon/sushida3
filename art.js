@@ -3,94 +3,88 @@ function makeCanvasArt(w, h, fn) {
   c.width = w; c.height = h;
   const ctx = c.getContext("2d");
   fn(ctx, w, h);
-  return '<img src="' + c.toDataURL() + '" style="width:' + w + 'px;height:' + h + 'px;object-fit:contain;display:block;">';
+  return '<img src="' + c.toDataURL() + '" style="width:' + w + 'px;height:' + h + 'px;object-fit:contain;display:block;margin:0 auto;">';
 }
 
-// ===== 1. 手前の醤油小皿＆湯呑み（本家寿司打風） =====
 function renderCounterProps() {
   const shoyuBox = document.getElementById("prop-shoyu");
   const teaBox = document.getElementById("prop-tea");
   if (shoyuBox) {
-    shoyuBox.innerHTML = makeCanvasArt(120, 56, (ctx) => {
-      ctx.fillStyle = "rgba(0,0,0,0.22)";
-      ctx.beginPath(); ctx.ellipse(60, 42, 50, 12, 0, 0, Math.PI * 2); ctx.fill();
-      const dish = ctx.createRadialGradient(60, 34, 8, 60, 36, 52);
-      dish.addColorStop(0, "#ffffff"); dish.addColorStop(0.8, "#f1f5f9"); dish.addColorStop(1, "#cbd5e1");
+    shoyuBox.innerHTML = makeCanvasArt(126, 60, (ctx) => {
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.beginPath(); ctx.ellipse(63, 45, 52, 12, 0, 0, Math.PI * 2); ctx.fill();
+      const dish = ctx.createRadialGradient(63, 35, 8, 63, 38, 54);
+      dish.addColorStop(0, "#ffffff"); dish.addColorStop(0.75, "#f1f5f9"); dish.addColorStop(1, "#94a3b8");
       ctx.fillStyle = dish;
-      ctx.beginPath(); ctx.ellipse(60, 36, 50, 15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(63, 38, 52, 16, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5; ctx.stroke();
-      const soy = ctx.createRadialGradient(56, 35, 4, 60, 36, 32);
-      soy.addColorStop(0, "#7f1d1d"); soy.addColorStop(1, "#2a0808");
+      const soy = ctx.createRadialGradient(58, 37, 4, 63, 38, 34);
+      soy.addColorStop(0, "#991b1b"); soy.addColorStop(1, "#1f0505");
       ctx.fillStyle = soy;
-      ctx.beginPath(); ctx.ellipse(60, 36, 32, 8, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      ctx.beginPath(); ctx.ellipse(48, 34, 8, 2, -0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(63, 38, 34, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.beginPath(); ctx.ellipse(49, 36, 9, 2.2, -0.1, 0, Math.PI * 2); ctx.fill();
     });
   }
   if (teaBox) {
-    teaBox.innerHTML = makeCanvasArt(96, 118, (ctx) => {
-      ctx.fillStyle = "rgba(0,0,0,0.25)";
-      ctx.beginPath(); ctx.ellipse(48, 106, 36, 10, 0, 0, Math.PI * 2); ctx.fill();
-      const cup = ctx.createLinearGradient(14, 0, 82, 0);
-      cup.addColorStop(0, "#e2e8f0"); cup.addColorStop(0.35, "#ffffff"); cup.addColorStop(0.8, "#f8fafc"); cup.addColorStop(1, "#cbd5e1");
+    teaBox.innerHTML = makeCanvasArt(100, 122, (ctx) => {
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath(); ctx.ellipse(50, 110, 38, 10, 0, 0, Math.PI * 2); ctx.fill();
+      const cup = ctx.createLinearGradient(14, 0, 86, 0);
+      cup.addColorStop(0, "#cbd5e1"); cup.addColorStop(0.3, "#ffffff"); cup.addColorStop(0.75, "#f8fafc"); cup.addColorStop(1, "#94a3b8");
       ctx.fillStyle = cup;
-      ctx.beginPath(); ctx.moveTo(16, 26); ctx.lineTo(20, 96); ctx.quadraticCurveTo(48, 110, 76, 96); ctx.lineTo(80, 26); ctx.fill();
-      // 飲み口の青い縁取りライン
+      ctx.beginPath(); ctx.moveTo(16, 26); ctx.lineTo(20, 98); ctx.quadraticCurveTo(50, 114, 80, 98); ctx.lineTo(84, 26); ctx.fill();
       ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(48, 26, 32, 11, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(50, 26, 34, 11, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.ellipse(48, 26, 30, 10, 0, 0, Math.PI * 2); ctx.fill();
-      // 緑茶の液面
-      const tea = ctx.createRadialGradient(46, 28, 4, 48, 28, 26);
-      tea.addColorStop(0, "#84cc16"); tea.addColorStop(1, "#4d7c0f");
+      ctx.beginPath(); ctx.ellipse(50, 26, 32, 10, 0, 0, Math.PI * 2); ctx.fill();
+      const tea = ctx.createRadialGradient(48, 28, 4, 50, 28, 27);
+      tea.addColorStop(0, "#a3e635"); tea.addColorStop(0.6, "#65a30d"); tea.addColorStop(1, "#3f6212");
       ctx.fillStyle = tea;
-      ctx.beginPath(); ctx.ellipse(48, 28, 25, 7.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      ctx.beginPath(); ctx.ellipse(40, 26, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(50, 28, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.beginPath(); ctx.ellipse(42, 26, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
     });
   }
 }
 
-// ===== 2. 本家寿司打風「お皿＋二貫（2個）セットの立体お寿司」 =====
 function drawOneNigiri(ctx, ox, oy, kind) {
   ctx.save();
   ctx.translate(ox, oy);
-  // シャリ（立体米粒）
   const shari = ctx.createLinearGradient(0, 16, 0, 38);
   shari.addColorStop(0, "#ffffff"); shari.addColorStop(1, "#cbd5e1");
   ctx.fillStyle = shari;
   ctx.beginPath(); ctx.roundRect(12, 18, 56, 20, 9); ctx.fill();
   ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1; ctx.stroke();
-  for (let x = 18; x <= 60; x += 9) {
-    ctx.fillStyle = "rgba(148,163,184,0.35)";
-    ctx.beginPath(); ctx.ellipse(x, 28, 3.2, 1.8, 0.2, 0, Math.PI * 2); ctx.fill();
+  for (let x = 18; x <= 60; x += 8) {
+    ctx.fillStyle = "rgba(148,163,184,0.4)";
+    ctx.beginPath(); ctx.ellipse(x, 28, 3, 1.8, 0.2, 0, Math.PI * 2); ctx.fill();
   }
-
   if (kind === "ika" || kind === "engawa" || kind === "hotate") {
     const ikaG = ctx.createLinearGradient(6, 4, 74, 24);
-    ikaG.addColorStop(0, "#ffffff"); ikaG.addColorStop(0.6, "#f8fafc"); ikaG.addColorStop(1, "#e2e8f0");
+    ikaG.addColorStop(0, "#ffffff"); ikaG.addColorStop(0.6, "#f8fafc"); ikaG.addColorStop(1, "#cbd5e1");
     ctx.fillStyle = ikaG;
     ctx.beginPath(); ctx.moveTo(4, 24); ctx.bezierCurveTo(10, 4, 70, 4, 76, 24); ctx.quadraticCurveTo(40, 28, 4, 24); ctx.fill();
-    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(22, 11); ctx.lineTo(58, 19); ctx.moveTo(58, 11); ctx.lineTo(22, 19); ctx.stroke();
   } else if (kind === "maguro" || kind === "ootoro" || kind === "tyuutoro") {
     const g = ctx.createLinearGradient(6, 4, 74, 24);
     if (kind === "ootoro") { g.addColorStop(0, "#ffe4e6"); g.addColorStop(0.5, "#fda4af"); g.addColorStop(1, "#e11d48"); }
-    else { g.addColorStop(0, "#f43f5e"); g.addColorStop(0.5, "#dc2626"); g.addColorStop(1, "#881337"); }
+    else { g.addColorStop(0, "#f43f5e"); g.addColorStop(0.5, "#dc2626"); g.addColorStop(1, "#7f1d1d"); }
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(4, 24); ctx.bezierCurveTo(10, 4, 70, 4, 76, 24); ctx.quadraticCurveTo(40, 28, 4, 24); ctx.fill();
     if (kind !== "maguro") {
-      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(20, 9); ctx.lineTo(28, 22); ctx.moveTo(36, 8); ctx.lineTo(44, 22); ctx.moveTo(52, 9); ctx.lineTo(58, 22); ctx.stroke();
     }
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
-    ctx.beginPath(); ctx.ellipse(28, 9, 12, 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath(); ctx.ellipse(28, 9, 13, 2.2, 0, 0, Math.PI * 2); ctx.fill();
   } else if (kind === "salmon" || kind === "aburi") {
     const g = ctx.createLinearGradient(6, 4, 74, 24);
     g.addColorStop(0, "#fed7aa"); g.addColorStop(0.5, "#f97316"); g.addColorStop(1, "#9a3412");
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(4, 24); ctx.bezierCurveTo(10, 4, 70, 4, 76, 24); ctx.quadraticCurveTo(40, 28, 4, 24); ctx.fill();
-    ctx.strokeStyle = "#ffedd5"; ctx.lineWidth = 2.2;
+    ctx.strokeStyle = "#ffedd5"; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.moveTo(22, 9); ctx.lineTo(30, 22); ctx.moveTo(40, 8); ctx.lineTo(48, 22); ctx.stroke();
     if (kind === "aburi") {
       ctx.strokeStyle = "#451a03"; ctx.lineWidth = 3;
@@ -106,7 +100,6 @@ function drawOneNigiri(ctx, ox, oy, kind) {
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(22, 11); ctx.lineTo(22, 22); ctx.moveTo(36, 9); ctx.lineTo(36, 22); ctx.moveTo(50, 9); ctx.lineTo(50, 22); ctx.stroke();
   } else {
-    // 軍艦（いくら・うに・ねぎとろ）
     ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.roundRect(12, 11, 56, 27, 6); ctx.fill();
     const topC = kind === "uni" ? "#f59e0b" : (kind === "negitoro" ? "#fb7185" : "#ea580c");
     for (let ix = 20; ix <= 58; ix += 9) {
@@ -121,23 +114,18 @@ function renderSushiPlateArt(kind, plateTier = 0) {
   const rimColors = new Array("#eab308", "#16a34a", "#dc2626", "#2563eb", "#ca8a04");
   const rim = rimColors[plateTier % rimColors.length];
   return makeCanvasArt(190, 108, (ctx) => {
-    // お皿の影
     ctx.fillStyle = "rgba(0,0,0,0.24)";
     ctx.beginPath(); ctx.ellipse(95, 86, 82, 20, 0, 0, Math.PI * 2); ctx.fill();
-    // 立体丸皿
     const pGrad = ctx.createRadialGradient(95, 76, 15, 95, 80, 82);
     pGrad.addColorStop(0, "#ffffff"); pGrad.addColorStop(0.75, "#f8fafc"); pGrad.addColorStop(1, "#cbd5e1");
     ctx.fillStyle = pGrad;
     ctx.beginPath(); ctx.ellipse(95, 80, 82, 22, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = rim; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.ellipse(95, 79, 74, 18, 0, 0, Math.PI * 2); ctx.stroke();
-
-    // 奥と手前に二貫（2個）並べて本家寿司打を完全再現！
     drawOneNigiri(ctx, 68, 30, kind);
     drawOneNigiri(ctx, 44, 46, kind);
   });
 }
-// ===== 3. ファイター専用キャラクターアート =====
 function renderFighterArt(fid) {
   return makeCanvasArt(88, 88, (ctx) => {
     const bg = ctx.createRadialGradient(44, 44, 6, 44, 44, 42);
@@ -189,7 +177,6 @@ function renderFighterArt(fid) {
   });
 }
 
-// ===== 4. 進化ペットアート（3段階進化） =====
 function renderPetArt(lv) {
   return makeCanvasArt(170, 140, (ctx) => {
     ctx.fillStyle = "rgba(0,0,0,0.18)";
@@ -232,30 +219,24 @@ function renderPetArt(lv) {
   });
 }
 
-// ===== 5. 本格パチスロ専用図柄アート（絵文字ゼロ） =====
 function renderSlotSymbolArt(symIdx) {
   return makeCanvasArt(84, 96, (ctx) => {
     if (symIdx === 0) {
-      // 赤7（黄金縁取り・立体グラデーション）
       const g = ctx.createLinearGradient(15, 10, 70, 86);
       g.addColorStop(0, "#f87171"); g.addColorStop(0.5, "#dc2626"); g.addColorStop(1, "#7f1d1d");
       ctx.fillStyle = g; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(16, 16); ctx.lineTo(70, 16); ctx.lineTo(42, 84); ctx.lineTo(24, 84); ctx.lineTo(48, 30); ctx.lineTo(16, 30); ctx.closePath();
       ctx.fill(); ctx.stroke();
     } else if (symIdx === 1) {
-      // 黄金王冠（宝石付き）
       ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(14, 74); ctx.lineTo(14, 30); ctx.lineTo(30, 50); ctx.lineTo(42, 22); ctx.lineTo(54, 50); ctx.lineTo(70, 30); ctx.lineTo(70, 74); ctx.closePath();
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(42, 58, 5, 0, Math.PI * 2); ctx.fill();
     } else if (symIdx === 2) {
-      // 極上大トロ握り
       drawOneNigiri(ctx, 2, 26, "ootoro");
     } else if (symIdx === 3) {
-      // 車海老握り
       drawOneNigiri(ctx, 2, 26, "ebi");
     } else {
-      // 黄金イクラ軍艦
       drawOneNigiri(ctx, 2, 26, "ikura");
     }
   });
