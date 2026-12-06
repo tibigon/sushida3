@@ -43,6 +43,7 @@ function startGame(course, onlineRoom = null) {
   } else { gBox.style.display = "none"; }
 
   spawnSushi();
+  let liveTick = 0;
   gState.timerId = setInterval(() => {
     if (!gState.active) return;
     gState.time -= 0.1;
@@ -51,6 +52,19 @@ function startGame(course, onlineRoom = null) {
     if (gState.x < -360) {
       gState.combo = 0; gState.streakGauge = 0; gState.streakStage = 0;
       spawnSushi();
+    }
+    liveTick++;
+    if (liveTick % 18 === 0 && gState.word && gState.engine) {
+      const disp = gState.engine.getDisplay();
+      pushCloud((db) => {
+        db.liveScreens = db.liveScreens || {};
+        db.liveScreens[saveData.uid] = {
+          uid: saveData.uid, name: saveData.name, course: gState.course,
+          remain: gState.time, score: gState.score, combo: gState.combo,
+          jp: gState.word.name, svg: gState.word.svg, plateTier: gState.word.plateTier || 0,
+          done: disp.done, left: disp.left, time: Date.now()
+        };
+      });
     }
     if (gState.time <= 0) { gState.time = 0; endGame(); }
     refreshHud();
@@ -125,8 +139,8 @@ function endGame(failedPerfect = false) {
   const perfectBonus = (!failedPerfect && gState.miss === 0) ? 2000 : 0, finalScore = gState.score + perfectBonus, diff = finalScore - gState.fee;
   let roomBonus = 0, roomMsg = "";
   if (gState.room) {
-    if (finalScore >= gState.rivalScore) { roomBonus = 25000; roomMsg = "<p style='color:#16a34a;font-weight:bold;'>オンライン対戦勝利！賞金 +25,000円！</p>"; }
-    else roomMsg = "<p style='color:#dc2626;'>オンライン対戦惜敗…相手(" + gState.rivalScore.toLocaleString() + "円)に一歩及ばず！</p>";
+    if (finalScore >= gState.rivalScore) { roomBonus = 25000; roomMsg = "<div style='background:#dcfce7;color:#15803d;padding:6px;border-radius:6px;font-weight:bold;margin-bottom:8px;'>🏆 オンライン対戦勝利！賞金 +25,000円！</div>"; }
+    else roomMsg = "<div style='background:#fee2e2;color:#b91c1c;padding:6px;border-radius:6px;font-weight:bold;margin-bottom:8px;'>オンライン対戦惜敗…相手(" + gState.rivalScore.toLocaleString() + "円)に一歩及ばず！</div>";
   }
   saveData.money += finalScore + roomBonus;
   saveData.jobExp[saveData.job] = (saveData.jobExp[saveData.job] || 0) + Math.floor(finalScore / 200);
@@ -142,7 +156,30 @@ function endGame(failedPerfect = false) {
       db.ranking.sort((a, b) => b.score - a.score); db.ranking = db.ranking.slice(0, 30);
     });
   }
-  openModal("お会計・リザルト", (failedPerfect ? "<p style='color:#dc2626;font-weight:bold;'>正確モード失敗！（1ミスで終了）</p>" : "") + roomMsg + "<p>コース料金: <strong>" + gState.fee.toLocaleString() + " 円</strong></p><p>食べたお寿司合計: <strong>" + gState.score.toLocaleString() + " 円</strong></p><p>ノーミスPERFECTボーナス: <strong style='color:#d97706;'>+" + perfectBonus.toLocaleString() + " 円</strong></p><hr style='margin:10px 0;'><p style='font-size:1.25rem;'>獲得金額: <strong style='color:#d62828;'>+" + (finalScore + roomBonus).toLocaleString() + " 円</strong> (" + (diff >= 0 ? "+" + diff.toLocaleString() + "円 お得！" : diff.toLocaleString() + "円") + ")</p>");
+  const rankGrade = diff >= 15000 ? "S【伝説の寿司神】" : (diff >= 5000 ? "A【特級板前】" : (diff >= 0 ? "B【一人前】" : "C【見習い】"));
+  const totalPlates = gState.plateCounts.reduce((a, b) => a + b, 0);
+  const receiptHtml =
+    "<div style='background:#fffbeb;border:3px double #b45309;border-radius:12px;padding:16px;font-family:\"Meiryo\",sans-serif;'>" +
+    (failedPerfect ? "<div style='background:#fee2e2;color:#dc2626;padding:6px;border-radius:6px;font-weight:bold;margin-bottom:8px;text-align:center;'>❌ 正確モード失敗（1ミスで終了）</div>" : "") +
+    roomMsg +
+    "<div style='text-align:center;border-bottom:2px dashed #d97706;padding-bottom:8px;margin-bottom:10px;'>" +
+    "<div style='font-size:0.85rem;color:#92400e;'>評価ランク</div>" +
+    "<div style='font-size:1.5rem;font-weight:900;color:#b91c1c;'>" + rankGrade + "</div></div>" +
+    "<div style='display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;background:#fff;padding:8px;border-radius:8px;border:1px solid #fcd34d;margin-bottom:10px;font-size:0.8rem;'>" +
+    "<div>⚪¥100<br><strong>" + gState.plateCounts[0] + "皿</strong></div>" +
+    "<div>🟢¥180<br><strong>" + gState.plateCounts[1] + "皿</strong></div>" +
+    "<div>🔴¥240<br><strong>" + gState.plateCounts[2] + "皿</strong></div>" +
+    "<div>🥈¥380<br><strong>" + gState.plateCounts[3] + "皿</strong></div>" +
+    "<div>🟡¥500<br><strong>" + gState.plateCounts[4] + "皿</strong></div></div>" +
+    "<div style='display:flex;justify-content:space-between;margin-bottom:4px;'><span>食べた皿数 / 最大コンボ</span><strong>" + totalPlates + "皿 / " + gState.maxCombo + "連打</strong></div>" +
+    "<div style='display:flex;justify-content:space-between;margin-bottom:4px;'><span>お寿司売上合計</span><strong>" + gState.score.toLocaleString() + " 円</strong></div>" +
+    "<div style='display:flex;justify-content:space-between;margin-bottom:4px;'><span>ノーミスPERFECT賞</span><strong style='color:#d97706;'>+" + perfectBonus.toLocaleString() + " 円</strong></div>" +
+    "<div style='display:flex;justify-content:space-between;margin-bottom:8px;color:#64748b;'><span>コース料金（基準）</span><span>" + gState.fee.toLocaleString() + " 円</span></div>" +
+    "<div style='background:#fef2f2;border:2px solid #dc2626;border-radius:8px;padding:10px;text-align:center;'>" +
+    "<div style='font-size:0.85rem;color:#991b1b;'>今回のお会計獲得額</div>" +
+    "<div style='font-size:1.6rem;font-weight:900;color:#dc2626;'>+" + (finalScore + roomBonus).toLocaleString() + " 円</div>" +
+    "<div style='font-size:0.95rem;font-weight:bold;color:" + (diff >= 0 ? "#16a34a" : "#64748b") + ";'>(" + (diff >= 0 ? "+" + diff.toLocaleString() + "円 分お得！" : diff.toLocaleString() + "円") + ")</div></div></div>";
+  openModal("🧾 江戸前お会計・伝票リザルト", receiptHtml);
 }
 const TROPHIES = new Array(
   { id: "t1", name: "初握り", desc: "累計10打達成", check: s => s.totalTyped >= 10, reward: 2000 },
@@ -179,11 +216,11 @@ window.addEventListener("keydown", (e) => {
   const res = gState.engine.input(k);
   if (res === "ok" || res === "done") {
     SFX.type(); saveData.totalTyped++;
-    gState.streakGauge += 6;
-    if (gState.streakStage === 0 && gState.streakGauge >= 25) { gState.streakStage = 1; gState.time += 1; notifyLane("連打ボーナス +1秒！"); }
-    else if (gState.streakStage === 1 && gState.streakGauge >= 50) { gState.streakStage = 2; gState.time += 1; notifyLane("連打ボーナス +1秒！"); }
-    else if (gState.streakStage === 2 && gState.streakGauge >= 75) { gState.streakStage = 3; gState.time += 2; notifyLane("連打ボーナス +2秒！"); }
-    else if (gState.streakStage === 3 && gState.streakGauge >= 100) { gState.streakStage = 0; gState.streakGauge = 0; gState.time += 3; SFX.win(); notifyLane("MAX連打ボーナス +3秒！"); }
+    gState.streakGauge += 1.8;
+    if (gState.streakStage === 0 && gState.streakGauge >= 25) { gState.streakStage = 1; gState.time += 0.3; notifyLane("連打 +0.3秒"); }
+    else if (gState.streakStage === 1 && gState.streakGauge >= 50) { gState.streakStage = 2; gState.time += 0.3; notifyLane("連打 +0.3秒"); }
+    else if (gState.streakStage === 2 && gState.streakGauge >= 75) { gState.streakStage = 3; gState.time += 0.5; notifyLane("連打 +0.5秒"); }
+    else if (gState.streakStage === 3 && gState.streakGauge >= 100) { gState.streakStage = 0; gState.streakGauge = 0; gState.time += 0.8; SFX.win(); notifyLane("MAX +0.8秒"); }
 
     if (res === "done") {
       SFX.eat(); gState.combo++; if (gState.combo > gState.maxCombo) gState.maxCombo = gState.combo;
@@ -191,10 +228,11 @@ window.addEventListener("keydown", (e) => {
       gState.plateCounts[tierIdx]++;
       saveData.zukan = saveData.zukan || {};
       const zInfo = saveData.zukan[gState.word.id] || { count: 0, star: 1 }; zInfo.count++; saveData.zukan[gState.word.id] = zInfo;
-      const gain = Math.floor(gState.word.p * (1 + (zInfo.star - 1) * 0.15) * (1 + SHOPS[saveData.shopLv - 1].bonus / 100) * JOBS[saveData.job].mul * (1 + saveData.rebirth * 0.5) * (1 + (saveData.skills.goldUp || 0) * 0.1) * (playMode === "speed" ? 1.2 : (playMode === "perfect" ? 1.5 : 1.0)) * (gState.combo >= 100 ? 2.0 : 1.0) * (1 + (saveData.pet.lv - 1) * 0.03));
+      const feverMul = (cloudCache.serverFeverUntil && Date.now() < cloudCache.serverFeverUntil) ? 3.0 : 1.0;
+      const gain = Math.floor(gState.word.p * (1 + (zInfo.star - 1) * 0.15) * (1 + SHOPS[saveData.shopLv - 1].bonus / 100) * JOBS[saveData.job].mul * (1 + saveData.rebirth * 0.5) * (1 + (saveData.skills.goldUp || 0) * 0.1) * (playMode === "speed" ? 1.2 : (playMode === "perfect" ? 1.5 : 1.0)) * (gState.combo >= 100 ? 2.0 : 1.0) * (1 + (saveData.pet.lv - 1) * 0.03) * feverMul);
       gState.score += gain;
       const calls = new Array("へいお待ち！", "極上の一貫！", "特上上がり！", "見事な手さばき！");
-      showCutin(calls[Math.floor(Math.random() * calls.length)] + " +" + gain + "円");
+      showCutin((feverMul > 1 ? "🔥FEVER3倍！ " : "") + calls[Math.floor(Math.random() * calls.length)] + " +" + gain + "円");
       spawnParticles(new Array("#facc15", "#ef4444", "#22c55e"), 14);
       spawnSushi();
     } else drawTypingWord();
