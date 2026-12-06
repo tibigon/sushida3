@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>スプシ打3【伝説の寿司神】</title>
+  <title>スプシ打3【伝説の寿司神 ULTRA】</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="fx-canvas"></canvas>
 
-  <!-- 授業時間自動ロック＆管理者ロック画面 -->
   <div id="lock-overlay">
     <div class="lock-box">
       <div class="lock-icon">🔒</div>
@@ -20,12 +19,10 @@
   </div>
 
   <div class="noren-bar">
-    <div class="top-banner" id="top-banner">スプシ打3 公開！本家仕様カウンター・アート専用エンジン・オンライン対戦・4段階管理者実装</div>
+    <div class="top-banner" id="top-banner">スプシ打3 ULTRA！寿司ネタ30種・高級カウンター演出・リアルタイム妨害・完全クラウド同期実装</div>
   </div>
 
-  <!-- 外枠：温かい白木フレーム -->
   <div class="wood-board">
-    <!-- メニュー画面 -->
     <div id="menu-screen">
       <div class="top-bar-tools">
         <span class="cloud-status" id="cloud-status">クラウド同期中...</span>
@@ -35,7 +32,7 @@
         </div>
       </div>
 
-      <h1 class="game-title">スプシ打3 <span class="title-sub">〜極上の江戸前タイピング〜</span></h1>
+      <h1 class="game-title">スプシ打3 <span class="title-sub">〜極上の江戸前タイピング ULTRA〜</span></h1>
       <div class="shop-grade" id="hdr-shop">店舗Lv.1『屋台の寿司処』（お皿単価 +0%）</div>
 
       <div class="status-pill-bar">
@@ -46,9 +43,9 @@
       </div>
 
       <div class="name-box-wrap">
-        <input type="text" id="player-name" class="name-input" value="tibigon" maxlength="14" onchange="saveName()">
+        <input type="text" id="player-name" class="name-input" maxlength="14" onchange="saveName()">
         <button class="w-btn w-gold" onclick="openFeature('ranking')">全国ランキング</button>
-        <button class="w-btn w-blue" onclick="openFeature('zukan')">ネタ図鑑</button>
+        <button class="w-btn w-blue" onclick="openFeature('zukan')">ネタ図鑑(30種)</button>
       </div>
 
       <div class="play-mode-row">
@@ -87,9 +84,7 @@
       </div>
     </div>
 
-    <!-- 本家寿司打風プレイ画面 -->
     <div id="game-screen" style="display:none;">
-      <!-- 上部白木ヘッダー：残り秒数＆連打メーター -->
       <div class="wood-header">
         <div class="time-readout">残り<span id="hud-time">060</span>秒</div>
         <div class="streak-area">
@@ -107,7 +102,6 @@
         <button class="w-btn w-gray" style="padding:5px 12px;" onclick="abortGame()">やめる</button>
       </div>
 
-      <!-- オンライン対戦バー -->
       <div class="online-bar" id="ghost-box" style="display:none;">
         <div id="ghost-label">オンライン対戦中</div>
         <div class="ghost-track">
@@ -116,22 +110,18 @@
         </div>
       </div>
 
-      <!-- 中央カウンターレーン：緑壁・木製レーン・醤油小皿・湯呑み・二貫寿司・黒板札 -->
       <div class="counter-stage" id="sushi-lane">
         <div class="counter-wall"></div>
         <div class="counter-belt" id="conveyor-belt"></div>
         <div class="counter-table"></div>
 
-        <!-- 手前の小皿醤油＆湯呑み（art.jsで描画） -->
         <div id="prop-shoyu"></div>
         <div id="prop-tea"></div>
 
-        <!-- 流れてくるお皿＋二貫お寿司 -->
         <div id="plate-unit">
           <div id="sushi-art-box"></div>
         </div>
 
-        <!-- 本家風・黒い半透明のタイピング札 -->
         <div class="typing-card" id="type-panel">
           <div class="jp-target" id="jp-target">まぐろ</div>
           <div class="ro-target"><span id="ro-done" class="ro-done"></span><span id="ro-left" class="ro-left">maguro</span></div>
@@ -140,7 +130,6 @@
         <div id="float-notice"></div>
       </div>
 
-      <!-- 下部白木フッター：スコア＆色別お皿枚数カウント -->
       <div class="wood-footer">
         <div class="total-score-box">スコア <strong id="hud-score">0</strong>円</div>
         <div class="plate-counts">
@@ -155,18 +144,16 @@
     </div>
   </div>
 
-  <!-- 下部隅ボタン -->
   <div class="bottom-corner-bar">
     <div class="corner-left">
       <button class="corner-btn cb-cyan" onclick="openFeature('pet')">ペット育成</button>
       <button class="corner-btn cb-green" onclick="openFeature('stock')">イベント・株</button>
     </div>
-    <div class="corner-right">
+    <div class="corner-right" id="admin-corner" style="display:none;">
       <button class="corner-btn cb-gold" onclick="openFeature('admin')">最高権力者メニュー</button>
     </div>
   </div>
 
-  <!-- 共通モーダル -->
   <div class="modal-bg" id="modal-box">
     <div class="modal-card">
       <div class="modal-head"><h2 id="modal-title">メニュー</h2><button class="w-btn w-gray" style="padding:5px 12px;" onclick="closeModal()">閉じる</button></div>
