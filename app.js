@@ -182,6 +182,7 @@ function updateAllUI() {
   document.getElementById("hdr-job").textContent = job.name + " Lv." + jLv;
   document.getElementById("hdr-rebirth").textContent = "転生 ★" + saveData.rebirth + " (" + (1 + saveData.rebirth * 0.5).toFixed(1) + "倍)";
 }
+
 const SUSHI_DEX = new Array(
   { id: "maguro", name: "本まぐろ", kana: "まぐろ", svg: "maguro", p: 180, plateTier: 1, tier: "easy" },
   { id: "salmon", name: "とろサーモン", kana: "さーもん", svg: "salmon", p: 180, plateTier: 1, tier: "easy" },
@@ -306,7 +307,6 @@ function abortGame() {
   clearInterval(gState.timerId); clearInterval(gState.syncId); gState.active = false;
   document.getElementById("game-screen").style.display = "none"; document.getElementById("menu-screen").style.display = "block";
 }
-
 const TROPHIES = new Array(
   { id: "t1", name: "初握り", desc: "累計10打達成", check: s => s.totalTyped >= 10, reward: 2000 },
   { id: "t2", name: "見習い卒業", desc: "累計300打達成", check: s => s.totalTyped >= 300, reward: 10000 },
@@ -350,6 +350,7 @@ function endGame(failedPerfect = false) {
   if (finalScore > 0) {
     spawnParticles(new Array("#facc15", "#ef4444", "#22c55e"), 35);
     pushCloud((db) => {
+      db.ranking = (db.ranking || new Array()).filter(r => r.uid !== saveData.uid);
       db.ranking.push({ uid: saveData.uid, name: saveData.name, score: finalScore, combo: gState.maxCombo, title: saveData.activeTitle });
       db.ranking.sort((a, b) => b.score - a.score); db.ranking = db.ranking.slice(0, 30);
     });
@@ -367,7 +368,6 @@ window.addEventListener("keydown", (e) => {
   const res = gState.engine.input(k);
   if (res === "ok" || res === "done") {
     SFX.type(); saveData.totalTyped++;
-    // 本家寿司打風の連打メーター上昇＆1秒/2秒/3秒追加ボーナス
     gState.streakGauge += 6;
     if (gState.streakStage === 0 && gState.streakGauge >= 25) { gState.streakStage = 1; gState.time += 1; notifyLane("連打ボーナス +1秒！"); }
     else if (gState.streakStage === 1 && gState.streakGauge >= 50) { gState.streakStage = 2; gState.time += 1; notifyLane("連打ボーナス +1秒！"); }
@@ -571,7 +571,6 @@ function startBattleMode(mode, param) {
     } else draw();
   }, 100);
 }
-
 function renderMatching() {
   openModal("オンライン部屋番号マッチング対戦",
     "<p style='margin-bottom:10px;'>友達と同じ<strong>4桁の部屋番号</strong>を入力して入室！2人揃うと自動で90秒リアルタイム売上バトルが始まります（勝利賞金 <strong>+25,000円</strong>）。</p>" +
@@ -605,10 +604,12 @@ async function joinOnlineRoom() {
       clearInterval(activeInterval); activeInterval = null;
       const rival = entries.find(e => e[0] !== saveData.uid);
       const rName = rival ? rival[1].name : "ライバル職人";
+      SFX.win(); closeModal();
       startGame("normal", { code, rivalName: rName });
     }
   }, 2000);
 }
+
 function renderJobs() {
   let html = "<h3 style='margin-bottom:8px;'>職業チェンジ</h3>";
   for (const [k, j] of Object.entries(JOBS)) {
@@ -866,7 +867,6 @@ function renderStock() {
 function buyStock() { if (saveData.money >= saveData.stockPrice) { saveData.money -= saveData.stockPrice; saveData.stockShares++; persist(); renderStock(); } }
 function sellStock() { if (saveData.stockShares > 0) { saveData.money += saveData.stockPrice; saveData.stockShares--; SFX.win(); persist(); renderStock(); } }
 function fluctuateStock() { saveData.stockPrice = Math.max(200, saveData.stockPrice + Math.floor((Math.random() - 0.45) * 450)); persist(); renderStock(); }
-
 async function renderAdmin() {
   await pullCloud();
   if (adminRole === "none") {
@@ -947,7 +947,6 @@ async function adminSetLock(mode) {
   SFX.win(); alert("ロック設定を [" + mode + "] に変更しました！"); renderAdmin();
 }
 
-async function adminUpdateBanner() {
 async function adminUpdateBanner() {
   const txt = document.getElementById("adm-banner-txt").value;
   await pushCloud((db) => { db.banner = txt; });
