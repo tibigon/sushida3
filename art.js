@@ -51,61 +51,82 @@ function renderCounterProps() {
 function drawOneNigiri(ctx, ox, oy, kind) {
   ctx.save();
   ctx.translate(ox, oy);
+
+  if (kind === "kappa" || kind === "tekka" || kind === "natto") {
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(14, 10, 52, 28, 7); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(40, 12, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = kind === "kappa" ? "#22c55e" : (kind === "tekka" ? "#dc2626" : "#b45309");
+    ctx.beginPath(); ctx.arc(40, 12, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (["ikura", "uni", "negitoro", "kanimiso", "corn", "yukke"].includes(kind)) {
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(12, 11, 56, 27, 6); ctx.fill();
+    const colors = { ikura: "#ea580c", uni: "#f59e0b", negitoro: "#fb7185", kanimiso: "#78350f", corn: "#facc15", yukke: "#dc2626" };
+    const topC = colors[kind] || "#ea580c";
+    for (let ix = 20; ix <= 58; ix += 9) {
+      ctx.fillStyle = topC; ctx.beginPath(); ctx.arc(ix, 11, 4.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fef9c3"; ctx.beginPath(); ctx.arc(ix - 1.5, 9.5, 1.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
   const shari = ctx.createLinearGradient(0, 16, 0, 38);
   shari.addColorStop(0, "#ffffff"); shari.addColorStop(1, "#cbd5e1");
   ctx.fillStyle = shari;
   ctx.beginPath(); ctx.roundRect(12, 18, 56, 20, 9); ctx.fill();
   ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1; ctx.stroke();
-  for (let x = 18; x <= 60; x += 8) {
-    ctx.fillStyle = "rgba(148,163,184,0.4)";
-    ctx.beginPath(); ctx.ellipse(x, 28, 3, 1.8, 0.2, 0, Math.PI * 2); ctx.fill();
-  }
-  if (kind === "ika" || kind === "engawa" || kind === "hotate") {
-    const ikaG = ctx.createLinearGradient(6, 4, 74, 24);
-    ikaG.addColorStop(0, "#ffffff"); ikaG.addColorStop(0.6, "#f8fafc"); ikaG.addColorStop(1, "#cbd5e1");
-    ctx.fillStyle = ikaG;
+
+  if (["ika", "engawa", "hotate", "tai", "nodoguro"].includes(kind)) {
+    const g = ctx.createLinearGradient(6, 4, 74, 24);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.6, kind === "tai" ? "#ffe4e6" : "#f8fafc"); g.addColorStop(1, "#cbd5e1");
+    ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(4, 24); ctx.bezierCurveTo(10, 4, 70, 4, 76, 24); ctx.quadraticCurveTo(40, 28, 4, 24); ctx.fill();
     ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(22, 11); ctx.lineTo(58, 19); ctx.moveTo(58, 11); ctx.lineTo(22, 19); ctx.stroke();
-  } else if (kind === "maguro" || kind === "ootoro" || kind === "tyuutoro") {
+    if (kind === "nodoguro") {
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(18, 12); ctx.lineTo(60, 16); ctx.stroke();
+    }
+  } else if (["maguro", "ootoro", "tyuutoro", "katsuo", "kalbi"].includes(kind)) {
     const g = ctx.createLinearGradient(6, 4, 74, 24);
     if (kind === "ootoro") { g.addColorStop(0, "#ffe4e6"); g.addColorStop(0.5, "#fda4af"); g.addColorStop(1, "#e11d48"); }
+    else if (kind === "kalbi") { g.addColorStop(0, "#9a3412"); g.addColorStop(0.5, "#7c2d12"); g.addColorStop(1, "#451a03"); }
     else { g.addColorStop(0, "#f43f5e"); g.addColorStop(0.5, "#dc2626"); g.addColorStop(1, "#7f1d1d"); }
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(4, 24); ctx.bezierCurveTo(10, 4, 70, 4, 76, 24); ctx.quadraticCurveTo(40, 28, 4, 24); ctx.fill();
-    if (kind !== "maguro") {
+    if (kind === "ootoro" || kind === "tyuutoro") {
       ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(20, 9); ctx.lineTo(28, 22); ctx.moveTo(36, 8); ctx.lineTo(44, 22); ctx.moveTo(52, 9); ctx.lineTo(58, 22); ctx.stroke();
     }
-    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
     ctx.beginPath(); ctx.ellipse(28, 9, 13, 2.2, 0, 0, Math.PI * 2); ctx.fill();
-  } else if (kind === "salmon" || kind === "aburi") {
+  } else if (["salmon", "aburi", "hamachi", "salmon_avo"].includes(kind)) {
     const g = ctx.createLinearGradient(6, 4, 74, 24);
-    g.addColorStop(0, "#fed7aa"); g.addColorStop(0.5, "#f97316"); g.addColorStop(1, "#9a3412");
+    if (kind === "hamachi") { g.addColorStop(0, "#fef2f2"); g.addColorStop(0.5, "#fecdd3"); g.addColorStop(1, "#fb7185"); }
+    else { g.addColorStop(0, "#fed7aa"); g.addColorStop(0.5, "#f97316"); g.addColorStop(1, "#9a3412"); }
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(4, 24); ctx.bezierCurveTo(10, 4, 70, 4, 76, 24); ctx.quadraticCurveTo(40, 28, 4, 24); ctx.fill();
-    ctx.strokeStyle = "#ffedd5"; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(22, 9); ctx.lineTo(30, 22); ctx.moveTo(40, 8); ctx.lineTo(48, 22); ctx.stroke();
+    if (kind === "salmon_avo") {
+      ctx.fillStyle = "#65a30d"; ctx.beginPath(); ctx.ellipse(40, 12, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+    }
     if (kind === "aburi") {
       ctx.strokeStyle = "#451a03"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(16, 12); ctx.lineTo(28, 19); ctx.lineTo(40, 11); ctx.lineTo(52, 19); ctx.stroke();
     }
-  } else if (kind === "tamago" || kind === "anago") {
-    ctx.fillStyle = kind === "tamago" ? "#facc15" : "#78350f";
+  } else if (["tamago", "anago", "unagi", "menegi"].includes(kind)) {
+    ctx.fillStyle = kind === "tamago" ? "#facc15" : (kind === "menegi" ? "#16a34a" : "#78350f");
     ctx.beginPath(); ctx.roundRect(8, 7, 64, 15, 5); ctx.fill();
     ctx.fillStyle = "#0f172a"; ctx.fillRect(33, 6, 14, 32);
-  } else if (kind === "ebi" || kind === "amaebi") {
-    ctx.fillStyle = "#fb923c";
+  } else {
+    ctx.fillStyle = kind === "kani" ? "#ef4444" : "#fb923c";
     ctx.beginPath(); ctx.moveTo(6, 24); ctx.quadraticCurveTo(38, 4, 68, 10); ctx.lineTo(78, 3); ctx.lineTo(74, 21); ctx.fill();
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(22, 11); ctx.lineTo(22, 22); ctx.moveTo(36, 9); ctx.lineTo(36, 22); ctx.moveTo(50, 9); ctx.lineTo(50, 22); ctx.stroke();
-  } else {
-    ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.roundRect(12, 11, 56, 27, 6); ctx.fill();
-    const topC = kind === "uni" ? "#f59e0b" : (kind === "negitoro" ? "#fb7185" : "#ea580c");
-    for (let ix = 20; ix <= 58; ix += 9) {
-      ctx.fillStyle = topC; ctx.beginPath(); ctx.arc(ix, 11, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(ix - 1.5, 9.5, 1.4, 0, Math.PI * 2); ctx.fill();
-    }
   }
   ctx.restore();
 }
