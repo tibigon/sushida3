@@ -4,8 +4,9 @@ let trollState = { speedMul: 1, lastTrollId: "" };
 
 let cloudCache = {
   users: {}, banned: new Array(),
-  banner: "スプシ打3 ULTRA！寿司ネタ30種・高級カウンター演出・リアルタイム妨害・完全クラウド同期実装",
-  ranking: new Array(), adminHash: "", schoolLockMode: "auto", trolls: {}, rooms: {}
+  banner: "スプシ打3 ULTRA！合言葉クラウド保存・寿司ネタ30種・リアルタイム妨害・完全同期実装",
+  ranking: new Array(), adminHash: "", subHash: "", modHash: "", staffHash: "",
+  schoolLockMode: "auto", trolls: {}, rooms: {}
 };
 
 function checkSchoolTimeLock() {
@@ -158,10 +159,13 @@ function loopFx() {
   requestAnimationFrame(loopFx);
 }
 loopFx();
-const SAVE_KEY = "sushida3_ultra_v2";
+
+const SAVE_KEY = "sushida3_ultra_v3";
 const defaultSave = {
   uid: "U_" + Math.random().toString(36).slice(2, 9).toUpperCase(),
-  name: "ゲスト_" + Math.floor(1000 + Math.random() * 9000), money: 10000, shopLv: 1, job: "apprentice",
+  name: "ゲスト_" + Math.floor(1000 + Math.random() * 9000),
+  pin: String(Math.floor(1000 + Math.random() * 9000)),
+  money: 10000, shopLv: 1, job: "apprentice",
   jobExp: { apprentice: 0, fugu: 0, speed: 0, dragon: 0 },
   skills: { atkUp: 0, timeUp: 0, goldUp: 0 },
   rebirth: 0, totalTyped: 0, maxCombo: 0, dungeonFloor: 1, abyssFloor: 1,
@@ -185,6 +189,29 @@ function persist(sync = false) {
   }
 }
 function saveName() { saveData.name = document.getElementById("player-name").value.trim() || ("ゲスト_" + Math.floor(1000 + Math.random() * 9000)); persist(true); }
+function savePin() { saveData.pin = document.getElementById("player-pin").value.trim() || "0000"; persist(true); }
+
+async function loadFromCloudByPin() {
+  const targetName = (document.getElementById("player-name").value || "").trim();
+  const targetPin = (document.getElementById("player-pin").value || "").trim();
+  if (!targetName || !targetPin) {
+    alert("復元したい「プレイヤー名」と「合言葉」を入力してから押してください！");
+    return;
+  }
+  await pullCloud();
+  const users = Object.values(cloudCache.users || {});
+  const found = users.find(u => u.name === targetName && String(u.pin || "") === targetPin);
+  if (!found) {
+    SFX.miss();
+    alert("一致するクラウドデータが見つかりませんでした。\n名前と合言葉を確認してください（忘れた場合は管理者に確認できます）。");
+    return;
+  }
+  saveData = Object.assign({}, defaultSave, found);
+  localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  updateAllUI();
+  SFX.win();
+  alert("おかえりなさい " + saveData.name + " さん！\nクラウドからセーブデータを完全復元しました！");
+}
 
 const SHOPS = new Array(
   { lv: 1, name: "屋台の寿司処", bonus: 0, cost: 0 }, { lv: 2, name: "商店街の回転寿司", bonus: 5, cost: 15000 },
@@ -211,13 +238,14 @@ function updateAllUI() {
   const shop = SHOPS[saveData.shopLv - 1] || SHOPS[0], job = JOBS[saveData.job] || JOBS.apprentice;
   const jLv = Math.floor((saveData.jobExp[saveData.job] || 0) / 100) + 1;
   document.getElementById("player-name").value = saveData.name;
+  const pinEl = document.getElementById("player-pin");
+  if (pinEl) pinEl.value = saveData.pin || "";
   document.getElementById("hdr-shop").textContent = "店舗Lv." + shop.lv + "『" + shop.name + "』（お皿単価 +" + shop.bonus + "%）";
   document.getElementById("hdr-money").textContent = "所持金: " + saveData.money.toLocaleString() + " 円";
   document.getElementById("hdr-rank").textContent = "段位: " + getDanRank();
   document.getElementById("hdr-job").textContent = job.name + " Lv." + jLv;
   document.getElementById("hdr-rebirth").textContent = "転生 ★" + saveData.rebirth + " (" + (1 + saveData.rebirth * 0.5).toFixed(1) + "倍)";
 }
-
 const SUSHI_DEX = new Array(
   { id: "tamago", name: "厚焼き玉子", kana: "たまご", svg: "tamago", p: 100, plateTier: 0, tier: "easy" },
   { id: "ika", name: "やりいか", kana: "いか", svg: "ika", p: 100, plateTier: 0, tier: "easy" },
@@ -250,6 +278,7 @@ const SUSHI_DEX = new Array(
   { id: "negitoro", name: "黄金ネギトロ軍艦", kana: "おうごんねぎとろぐんかん", svg: "negitoro", p: 500, plateTier: 4, tier: "god" },
   { id: "amaebi", name: "銀河宇宙大ボタンエビ神盛り", kana: "ぎんがうちゅうだいぼたんえびかみもり", svg: "amaebi", p: 500, plateTier: 4, tier: "god" }
 );
+
 function getCoursePool(course) {
   if (course === "easy") return SUSHI_DEX.filter(s => s.tier === "easy");
   if (course === "normal") return SUSHI_DEX.filter(s => s.tier === "easy" || s.tier === "normal");
@@ -873,6 +902,7 @@ function renderTitles() {
   }).join("");
   openModal("称号図鑑", html);
 }
+
 function renderQuestAndRebirth() {
   saveData.unlockedTrophies = saveData.unlockedTrophies || new Array();
   const canRb = (saveData.shopLv >= 3 || saveData.totalTyped >= 300) && saveData.rebirth < 10;
@@ -894,7 +924,7 @@ function renderQuestAndRebirth() {
 }
 function execRebirth() {
   if (!confirm("所持金と店舗Lvをリセットして転生しますか？（永続スコア+0.5倍＆スキルPt+3）")) return;
-  saveData.rebirth++; saveData.money = 10000; saveData.shopLv = 1;
+  saveData.rebirth++; saveData.money = 1000; saveData.shopLv = 1;
   checkTrophies(); SFX.win(); persist(true); renderQuestAndRebirth();
 }
 function importSpell() {
@@ -905,6 +935,16 @@ function importSpell() {
   } catch (e) { alert("呪文が正しくありません。"); }
 }
 
+function renderPet() {
+  const lv = saveData.pet.lv || 1;
+  const stageName = lv >= 15 ? "銀河寿司ドラゴン（最終進化）" : (lv >= 6 ? "黄金イクラ狐（第2進化）" : "シャリわんこ（幼年期）");
+  openModal("進化ペット育成",
+    "<div style='text-align:center;padding:12px;'>" +
+    "<div style='display:flex;justify-content:center;'>" + renderPetArt(lv) + "</div>" +
+    "<h3 style='margin:6px 0;color:#b91c1c;'>" + stageName + " (Lv." + lv + ")</h3>" +
+    "<p style='font-size:0.85rem;color:#666;'>※Lv.6で黄金イクラ狐、Lv.15で銀河寿司ドラゴンへ進化！</p>" +
+    "<p style='font-size:0.9rem;color:#16a34a;font-weight:bold;margin:8px 0 14px;'>お皿単価ボーナス: +" + ((lv - 1) * 3) + "%</p>" +
+    "<div style='display:flex;justify-content:center;gap:10px;flex-wrap:wrap;'>" +
 function renderPet() {
   const lv = saveData.pet.lv || 1;
   const stageName = lv >= 15 ? "銀河寿司ドラゴン（最終進化）" : (lv >= 6 ? "黄金イクラ狐（第2進化）" : "シャリわんこ（幼年期）");
@@ -940,7 +980,8 @@ async function sha256(text) {
 
 async function renderAdmin() {
   await pullCloud();
-  if (!cloudCache.adminHash) {
+  const hasHash = cloudCache.adminHash || localStorage.getItem("sushida3_local_admin_hash");
+  if (!hasHash) {
     openModal("最高権力者パスワードの初回設定",
       "<p style='margin-bottom:10px;'>あなた専用のパスワードを設定してください（SHA-256暗号化で保存されるため誰にも見られません）。</p>" +
       "<div style='display:flex;gap:8px;flex-wrap:wrap;'><input type='password' id='init-god-pass' class='name-input' placeholder='新しいパスワード(4文字以上)'>" +
@@ -965,9 +1006,9 @@ async function renderAdmin() {
       "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;'>" +
       "<div><strong>" + u.name + "</strong> <span style='font-size:0.75rem;color:#666;'>(" + u.uid + ")</span> " +
       (isBan ? "<span style='color:#dc2626;font-weight:bold;'>[BAN中]</span>" : "") +
-      "<div style='font-size:0.82rem;'>所持金: <strong>" + Number(u.money || 0).toLocaleString() + "円</strong> / 転生★" + (u.rebirth || 0) + " / 店舗Lv." + (u.shopLv || 1) + "</div></div>" +
+      "<div style='font-size:0.82rem;'>所持金: <strong>" + Number(u.money || 0).toLocaleString() + "円</strong> / 転生★" + (u.rebirth || 0) + " / 店舗Lv." + (u.shopLv || 1) + " / <span style='color:#0369a1;font-weight:bold;'>合言葉: [" + (u.pin || "未設定") + "]</span></div></div>" +
       "<div style='display:flex;gap:4px;flex-wrap:wrap;'>" +
-      "<button class='w-btn w-blue' style='padding:4px 8px;font-size:0.76rem;' onclick='adminEditUser(\"" + u.uid + "\")'>データ編集</button>" +
+      "<button class='w-btn w-blue' style='padding:4px 8px;font-size:0.76rem;' onclick='adminEditUser(\"" + u.uid + "\")'>データ・合言葉編集</button>" +
       "<button class='w-btn w-amber' style='padding:4px 8px;font-size:0.76rem;' onclick='adminToggleBan(\"" + u.uid + "\")'>" + (isBan ? "BAN解除" : "BAN") + "</button>" +
       "<button class='w-btn w-red' style='padding:4px 8px;font-size:0.76rem;' onclick='adminDeleteUser(\"" + u.uid + "\")'>完全削除</button>" +
       "</div></div>" +
@@ -998,26 +1039,29 @@ async function renderAdmin() {
     "<div class='list-card' style='flex-wrap:wrap;'><div><strong>最高権力者パスワード変更</strong></div>" +
     "<div style='display:flex;gap:4px;'><input id='new-god-pass' type='password' class='name-input' style='width:160px;' placeholder='新しいパスワード'>" +
     "<button class='w-btn w-gold' style='padding:6px 12px;' onclick='adminChangePass()'>変更保存</button></div></div>" +
-    "<h3 style='margin:10px 0 6px;'>クラウド個人データ管理＆リアルタイム妨害</h3>" + userRows
+    "<h3 style='margin:10px 0 6px;'>クラウド個人データ・合言葉管理＆リアルタイム妨害</h3>" + userRows
   );
 }
-
 async function setupInitialGodPass() {
   const np = document.getElementById("init-god-pass").value.trim();
   if (np.length < 4) { alert("4文字以上のパスワードにしてください。"); return; }
   const h = await sha256(np);
-  await pushCloud((db) => { db.adminHash = h; delete db.adminPass; });
+  cloudCache.adminHash = h;
+  localStorage.setItem("sushida3_local_admin_hash", h);
   adminRole = "god";
   localStorage.setItem(OWNER_KEY, "true");
   updateAdminButtonVisibility();
-  SFX.win(); alert("最高権力者パスワードを暗号化して登録しました！"); renderAdmin();
+  await pushCloud((db) => { db.adminHash = h; delete db.adminPass; });
+  SFX.win(); alert("最高権力者パスワードを登録しました！"); renderAdmin();
 }
 
 async function checkAdminPass() {
   const v = document.getElementById("adm-pass-in").value.trim();
   const h = await sha256(v);
-  if (cloudCache.adminHash && h === cloudCache.adminHash) adminRole = "god";
-  else { SFX.miss(); alert("パスワードが違います！"); return; }
+  const localHash = localStorage.getItem("sushida3_local_admin_hash");
+  if ((cloudCache.adminHash && h === cloudCache.adminHash) || (localHash && h === localHash)) {
+    adminRole = "god";
+  } else { SFX.miss(); alert("パスワードが違います！"); return; }
   localStorage.setItem(OWNER_KEY, "true");
   updateAdminButtonVisibility();
   SFX.win(); checkSchoolTimeLock(); renderAdmin();
@@ -1027,6 +1071,8 @@ async function adminChangePass() {
   const np = document.getElementById("new-god-pass").value.trim();
   if (np.length < 4) { alert("4文字以上のパスワードにしてください。"); return; }
   const h = await sha256(np);
+  cloudCache.adminHash = h;
+  localStorage.setItem("sushida3_local_admin_hash", h);
   await pushCloud((db) => { db.adminHash = h; delete db.adminPass; });
   SFX.win(); alert("新しいパスワードを暗号化して保存しました！");
 }
@@ -1040,17 +1086,19 @@ async function adminEditUser(uid) {
   if (newRebirth === null || isNaN(Number(newRebirth))) return;
   const newShop = prompt(u.name + " の店舗Lv（1〜8）:", u.shopLv || 1);
   if (newShop === null || isNaN(Number(newShop))) return;
+  const newPin = prompt(u.name + " の合言葉（PIN）:", u.pin || "");
+  if (newPin === null) return;
   await pushCloud((db) => {
     if (db.users[uid]) {
       db.users[uid].money = Number(newMoney);
       db.users[uid].rebirth = Math.min(10, Math.max(0, Number(newRebirth)));
       db.users[uid].shopLv = Math.min(8, Math.max(1, Number(newShop)));
+      if (newPin.trim()) db.users[uid].pin = newPin.trim();
       db.users[uid].adminEditedAt = Date.now();
     }
   });
-  SFX.win(); alert(u.name + " のデータを書き換えました（相手の画面にも即時反映されます）！"); renderAdmin();
+  SFX.win(); alert(u.name + " のデータと合言葉を更新しました！"); renderAdmin();
 }
-
 async function adminSendTroll(uid, type) {
   await pushCloud((db) => {
     db.trolls = db.trolls || {};
