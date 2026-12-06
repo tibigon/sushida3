@@ -159,7 +159,6 @@ function loopFx() {
   requestAnimationFrame(loopFx);
 }
 loopFx();
-
 const SAVE_KEY = "sushida3_ultra_v3";
 const defaultSave = {
   uid: "U_" + Math.random().toString(36).slice(2, 9).toUpperCase(),
@@ -291,7 +290,6 @@ function setPlayMode(m) {
   playMode = m;
   new Array("normal", "perfect", "speed").forEach(id => document.getElementById("mode-" + id).classList.toggle("active", id === m));
 }
-
 let gState = { active: false, timerId: null, syncId: null };
 function startGame(course, onlineRoom = null) {
   const times = { easy: 60, normal: 90, hard: 120, god: 150 }, fees = { easy: 3000, normal: 5000, hard: 10000, god: 20000 };
@@ -666,6 +664,7 @@ function startBattleMode(mode, param) {
     } else draw();
   }, 100);
 }
+
 function renderMatching() {
   openModal("オンライン部屋番号マッチング対戦",
     "<p style='margin-bottom:10px;'>友達と同じ<strong>4桁の部屋番号</strong>を入力して入室！2人揃うと自動で90秒リアルタイム売上バトルが始まります（勝利賞金 <strong>+25,000円</strong>）。</p>" +
@@ -924,7 +923,7 @@ function renderQuestAndRebirth() {
 }
 function execRebirth() {
   if (!confirm("所持金と店舗Lvをリセットして転生しますか？（永続スコア+0.5倍＆スキルPt+3）")) return;
-  saveData.rebirth++; saveData.money = 1000; saveData.shopLv = 1;
+  saveData.rebirth++; saveData.money = 10000; saveData.shopLv = 1;
   checkTrophies(); SFX.win(); persist(true); renderQuestAndRebirth();
 }
 function importSpell() {
@@ -1149,15 +1148,24 @@ async function adminResetRanking() {
 
 const OWNER_KEY = "sushida3_is_owner_device";
 function updateAdminButtonVisibility() {
+  const isUrlOwner = new URLSearchParams(window.location.search).get("owner") === "1" || new URLSearchParams(window.location.search).get("setup") === "owner";
+  if (isUrlOwner) localStorage.setItem(OWNER_KEY, "true");
   const isOwnerDevice = localStorage.getItem(OWNER_KEY) === "true";
   const box = document.getElementById("admin-corner");
-  if (box) box.style.display = (adminRole !== "none" || isOwnerDevice) ? "flex" : "none";
+  if (box) box.style.display = (adminRole !== "none" || isOwnerDevice || isUrlOwner) ? "flex" : "none";
 }
 
-if (new URLSearchParams(window.location.search).get("setup") === "owner") {
-  localStorage.setItem(OWNER_KEY, "true");
-  updateAdminButtonVisibility();
-  setTimeout(() => openFeature("admin"), 500);
+let ownerTapCount = 0, ownerTapTimer = null;
+function secretOwnerTap() {
+  ownerTapCount++;
+  clearTimeout(ownerTapTimer);
+  ownerTapTimer = setTimeout(() => { ownerTapCount = 0; }, 2000);
+  if (ownerTapCount >= 5) {
+    ownerTapCount = 0;
+    localStorage.setItem(OWNER_KEY, "true");
+    updateAdminButtonVisibility();
+    openFeature("admin");
+  }
 }
 
 persist(true);
