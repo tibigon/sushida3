@@ -11,35 +11,13 @@ function updateAdminButtonVisibility() {
   if (!box) return;
   if (adminRole !== "none" || isOwnerDevice || isUrlOwner) {
     box.style.display = "flex";
-    box.style.flexWrap = "wrap";
-    box.style.gap = "5px";
-    box.style.maxWidth = "78vw";
-    box.style.justifyContent = "flex-end";
-    box.innerHTML =
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"monitor\")'>👁️ライブ監視</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"troll\")'>😈12種妨害</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"voice\")'>📢神の声</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"event\")'>🎉緊急FEVER</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"users\")'>👤合言葉・管理</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"money1m\")'>💰+100万</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"money100m\")'>💎+1億</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"rb1\")'>⭐転生+1</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"rbmax\")'>👑転生MAX</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"shop8\")'>🏪店舗Lv8</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"ur\")'>🐉UR召喚</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"petmax\")'>🦖ペットMAX</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"zukanmax\")'>🍣全図鑑★10</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"gift\")'>🎁全員配布</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"tax\")'>💸全員半減</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"banner\")'>📣バナー</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"lock\")'>🔒授業ロック</button>" +
-      "<button class='corner-btn cb-gold' onclick='openAdminAction(\"pass\")'>🔑PASS設定</button>";
+    box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>👑 最高権力者モード</button>";
   } else {
     box.style.display = "none";
   }
 }
 
-async function openAdminAction(act) {
+async function openAdminHub() {
   await pullCloud();
   const hasHash = cloudCache.adminHash || localStorage.getItem("sushida3_local_admin_hash");
   if (!hasHash) {
@@ -51,22 +29,44 @@ async function openAdminAction(act) {
     return;
   }
   if (adminRole === "none") {
-    window._pendingAdminAct = act;
     openModal("最高権力者認証",
-      "<p style='margin-bottom:10px;'>パスワードを入力してください（1回認証すると閉じた後もそのまま使えます）。</p>" +
+      "<p style='margin-bottom:10px;'>パスワードを入力してください。</p>" +
       "<div style='display:flex;gap:8px;'><input type='password' id='adm-pass-in' class='name-input' placeholder='パスワード'>" +
       "<button class='w-btn w-gold' onclick='checkAdminPass()'>認証</button></div>"
     );
     return;
   }
-  execAdminAction(act);
+  const btns = new Array(
+    new Array("monitor", "👁️ ライブ画面監視", "w-blue"),
+    new Array("troll", "😈 12種リアルタイム妨害", "w-purple"),
+    new Array("voice", "📢 神の声テロップ", "w-gold"),
+    new Array("event", "🎉 緊急FEVER発動", "w-red"),
+    new Array("users", "👤 プレイヤー・合言葉管理", "w-green"),
+    new Array("money1m", "💰 自分に+100万円", "w-amber"),
+    new Array("money100m", "💎 自分に+1億円", "w-gold"),
+    new Array("rb1", "⭐ 転生+1", "w-purple"),
+    new Array("rbmax", "👑 転生MAX(★10)", "w-red"),
+    new Array("shop8", "🏪 店舗Lv.8解放", "w-green"),
+    new Array("ur", "🐉 URドラゴン召喚", "w-orange"),
+    new Array("petmax", "🦖 ペット最終進化", "w-blue"),
+    new Array("zukanmax", "🍣 全ネタ図鑑★10", "w-amber"),
+    new Array("gift", "🎁 全員にお年玉配布", "w-green"),
+    new Array("tax", "💸 全員所持金半減", "w-red"),
+    new Array("banner", "📣 全画面バナー変更", "w-blue"),
+    new Array("lock", "🔒 授業時間ロック設定", "w-gray"),
+    new Array("pass", "🔑 管理者PASS変更", "w-gold")
+  );
+  const gridHtml = "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;'>" +
+    btns.map(b => "<button class='w-btn " + b[2] + "' style='padding:12px 10px;font-size:0.9rem;' onclick='execAdminAction(\"" + b[0] + "\")'>" + b[1] + "</button>").join("") +
+    "</div>";
+  openModal("👑 最高権力者コントロールダッシュボード", gridHtml);
 }
 async function execAdminAction(act) {
-  if (act === "money1m") { saveData.money += 1000000; SFX.win(); persist(true); notifyLane("+100万円 獲得！"); return; }
-  if (act === "money100m") { saveData.money += 100000000; SFX.win(); persist(true); notifyLane("+1億円 獲得！"); return; }
-  if (act === "rb1") { saveData.rebirth = Math.min(10, saveData.rebirth + 1); SFX.win(); persist(true); notifyLane("転生+1！"); return; }
-  if (act === "rbmax") { saveData.rebirth = 10; SFX.win(); persist(true); notifyLane("転生MAX ★10達成！"); return; }
-  if (act === "shop8") { saveData.shopLv = 8; SFX.win(); persist(true); notifyLane("店舗Lv.8 解放！"); return; }
+  if (act === "money1m") { saveData.money += 1000000; SFX.win(); persist(true); alert("+100万円 獲得しました！"); return; }
+  if (act === "money100m") { saveData.money += 100000000; SFX.win(); persist(true); alert("+1億円 獲得しました！"); return; }
+  if (act === "rb1") { saveData.rebirth = Math.min(10, saveData.rebirth + 1); SFX.win(); persist(true); alert("転生+1 しました！"); return; }
+  if (act === "rbmax") { saveData.rebirth = 10; SFX.win(); persist(true); alert("転生MAX ★10達成！"); return; }
+  if (act === "shop8") { saveData.shopLv = 8; SFX.win(); persist(true); alert("店舗Lv.8 を解放しました！"); return; }
   if (act === "ur") {
     saveData.fighters.push({ id: "f_dragon", name: "銀河宇宙寿司ドラゴン", rarity: "UR", atk: 750, lv: 10 });
     SFX.win(); persist(true); alert("UR『銀河宇宙寿司ドラゴン Lv.10』を召喚しました！"); return;
@@ -123,6 +123,7 @@ async function execAdminAction(act) {
   if (act === "troll") { renderTrollPanel(); return; }
   if (act === "users") { renderUserManagePanel(); return; }
 }
+
 async function renderLiveMonitor() {
   openModal("👁️ リアルタイム画面ライブ監視モニター", "<p>全プレイヤーのプレイ画面をライブ受信中...</p>");
   async function refreshMonitor() {
@@ -131,7 +132,8 @@ async function renderLiveMonitor() {
     const now = Date.now();
     const activeList = Object.values(lives).filter(v => now - (v.time || 0) < 12000);
     if (!activeList.length) {
-      document.getElementById("modal-body").innerHTML = "<p style='color:#666;'>現在タイピングプレイ中のプレイヤーはいません（2秒ごとに自動更新中...）。</p>";
+      const b = document.getElementById("modal-body");
+      if (b) b.innerHTML = "<p style='color:#666;'>現在タイピングプレイ中のプレイヤーはいません（2秒ごとに自動更新中...）。</p>";
       return;
     }
     const html = activeList.map(v =>
@@ -157,7 +159,6 @@ async function renderLiveMonitor() {
   refreshMonitor();
   activeInterval = setInterval(refreshMonitor, 2000);
 }
-
 function renderTrollPanel() {
   const users = Object.values(cloudCache.users || {});
   const opts = "<option value='ALL'>★全員一斉送信（ALL）</option>" + users.map(u => "<option value='" + u.uid + "'>" + u.name + " (" + u.uid + ")</option>").join("");
@@ -185,6 +186,7 @@ function sendSelectedTroll(type) {
   const uid = document.getElementById("troll-target-sel").value;
   adminSendTroll(uid, type);
 }
+
 function renderUserManagePanel() {
   const userEntries = Object.values(cloudCache.users || {});
   const userRows = userEntries.length ? userEntries.map(u => {
@@ -208,8 +210,7 @@ async function setupInitialGodPass() {
   cloudCache.adminHash = h; localStorage.setItem("sushida3_local_admin_hash", h);
   adminRole = "god"; localStorage.setItem(OWNER_KEY, "true"); updateAdminButtonVisibility();
   await pushCloud((db) => { db.adminHash = h; });
-  SFX.win(); alert("最高権力者パスワードを登録しました！"); closeModal();
-  if (window._pendingAdminAct) execAdminAction(window._pendingAdminAct);
+  SFX.win(); alert("最高権力者パスワードを登録しました！"); openAdminHub();
 }
 
 async function checkAdminPass() {
@@ -220,8 +221,7 @@ async function checkAdminPass() {
     adminRole = "god";
   } else { SFX.miss(); alert("パスワードが違います！"); return; }
   localStorage.setItem(OWNER_KEY, "true"); updateAdminButtonVisibility();
-  SFX.win(); checkSchoolTimeLock(); closeModal();
-  if (window._pendingAdminAct) execAdminAction(window._pendingAdminAct);
+  SFX.win(); checkSchoolTimeLock(); openAdminHub();
 }
 
 async function adminChangePass() {
@@ -230,7 +230,7 @@ async function adminChangePass() {
   const h = await sha256(np);
   cloudCache.adminHash = h; localStorage.setItem("sushida3_local_admin_hash", h);
   await pushCloud((db) => { db.adminHash = h; });
-  SFX.win(); alert("新しいパスワードを保存しました！"); closeModal();
+  SFX.win(); alert("新しいパスワードを保存しました！"); openAdminHub();
 }
 
 async function adminEditUser(uid) {
@@ -265,16 +265,16 @@ async function sendGodVoice() {
   const msg = (document.getElementById("god-voice-in").value || "").trim();
   if (!msg) return;
   await pushCloud((db) => { db.godVoice = { id: "V_" + Date.now(), text: msg, time: Date.now() }; });
-  SFX.win(); alert("全員の画面に神の声テロップを送信しました！"); closeModal();
+  SFX.win(); alert("全員の画面に神の声テロップを送信しました！"); openAdminHub();
 }
 
 async function triggerServerFever(sec) {
   await pushCloud((db) => { db.serverFeverUntil = Date.now() + sec * 1000; });
-  SFX.win(); alert(sec + "秒間の『全サーバー単価3倍FEVER』を発動しました！"); closeModal();
+  SFX.win(); alert(sec + "秒間の『全サーバー単価3倍FEVER』を発動しました！"); openAdminHub();
 }
 
-async function adminSetLock(mode) { await pushCloud((db) => { db.schoolLockMode = mode; }); SFX.win(); closeModal(); }
-async function adminUpdateBanner() { const txt = document.getElementById("adm-banner-txt").value; await pushCloud((db) => { db.banner = txt; }); document.getElementById("top-banner").textContent = txt; alert("バナーを更新しました！"); closeModal(); }
+async function adminSetLock(mode) { await pushCloud((db) => { db.schoolLockMode = mode; }); SFX.win(); openAdminHub(); }
+async function adminUpdateBanner() { const txt = document.getElementById("adm-banner-txt").value; await pushCloud((db) => { db.banner = txt; }); document.getElementById("top-banner").textContent = txt; alert("バナーを更新しました！"); openAdminHub(); }
 async function adminGiftAll() { const val = prompt("全員配布金額:", "50000"); if (val === null || isNaN(Number(val))) return; const add = Number(val); await pushCloud((db) => { Object.values(db.users || {}).forEach(u => { u.money = Number(u.money || 0) + add; u.adminEditedAt = Date.now(); }); }); saveData.money += add; persist(false); SFX.win(); alert("全員に配布しました！"); }
 async function adminTaxAll() { if (!confirm("全プレイヤーの所持金を半分（税金徴収）にしますか？")) return; await pushCloud((db) => { Object.values(db.users || {}).forEach(u => { u.money = Math.floor(Number(u.money || 0) * 0.5); u.adminEditedAt = Date.now(); }); }); SFX.win(); alert("全員の所持金を50%徴収しました！"); }
 async function adminDeleteUser(uid) { if (!confirm("完全削除しますか？")) return; await pushCloud((db) => { delete db.users[uid]; db.ranking = (db.ranking || new Array()).filter(r => r.uid !== uid); }); SFX.miss(); renderUserManagePanel(); }
