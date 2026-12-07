@@ -6,8 +6,15 @@ async function sha256(text) {
 function updateAdminButtonVisibility() {
   const box = document.getElementById("admin-corner");
   if (!box) return;
-  box.style.display = "flex";
-  box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>👑 最高権力者モード</button>";
+  const isUrlOwner = new URLSearchParams(window.location.search).get("owner") === "1";
+  if (isUrlOwner) localStorage.setItem(OWNER_KEY, "true");
+  const isOwnerDevice = localStorage.getItem(OWNER_KEY) === "true" || adminRole !== "none";
+  if (isOwnerDevice) {
+    box.style.display = "flex";
+    box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>👑 最高権力者モード</button>";
+  } else {
+    box.style.display = "none";
+  }
 }
 updateAdminButtonVisibility();
 
