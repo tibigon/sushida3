@@ -1,4 +1,4 @@
-let liveSyncState = { lastChatId: "", lastDropId: "", lastFreezeId: "", freezeUntil: 0, lastBrId: "", lastAucId: "", lastVoiceSpeakId: "" };
+let liveSyncState = { seenChatIds: new Set(), lastDropId: "", lastFreezeId: "", freezeUntil: 0, lastBrId: "", lastAucId: "", lastVoiceSpeakId: "" };
 
 function speakJapanese(text) {
   try {
@@ -21,12 +21,6 @@ function initLiveFeatures() {
     b1.textContent = "💬 弾幕チャット"; b1.onclick = openDanmakuChat;
     leftCorner.appendChild(b1);
 
-    const b2 = document.createElement("button");
-    b2.id = "btn-bounty"; b2.className = "corner-btn cb-cyan";
-    b2.style.background = "linear-gradient(135deg,#7c3aed,#4c1d95)";
-    b2.textContent = "🎯 お邪魔ショップ"; b2.onclick = openBountyShop;
-    leftCorner.appendChild(b2);
-
     const b3 = document.createElement("button");
     b3.id = "btn-auction"; b3.className = "corner-btn cb-gold";
     b3.textContent = "🔨 ライブ競り"; b3.onclick = openLiveAuction;
@@ -37,55 +31,48 @@ function initLiveFeatures() {
 function openDanmakuChat() {
   const stamps = new Array("🍣ナイス！", "🔥神速すぎｗ", "😱墨汁きたｗ", "💰大富豪だ！", "👑最高権力者様〜！");
   const sBtns = stamps.map(s => "<button class='w-btn w-blue' style='padding:5px 9px;font-size:0.8rem;' onclick='sendDanmakuMsg(\"" + s + "\")'>" + s + "</button>").join("");
+  const logs = (cloudCache.chatLogs || new Array()).slice(-8).map(c => "<div style='padding:3px 0;border-bottom:1px dashed #e2e8f0;'>" + c.text + "</div>").join("");
   openModal("💬 全員リアルタイム弾幕チャット",
-    "<p style='margin-bottom:8px;font-size:0.85rem;'>送ったコメントが今接続している全員の画面を右から左へリアルタイムで流れます！</p>" +
+    "<div id='chat-log-box' style='background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;height:130px;overflow-y:auto;font-size:0.84rem;margin-bottom:10px;'>" + (logs || "<span style='color:#94a3b8;'>まだメッセージがありません</span>") + "</div>" +
     "<div style='display:flex;gap:6px;margin-bottom:10px;'>" +
-    "<input id='danmaku-in' class='name-input' style='flex:1;' maxlength='30' placeholder='コメントを入力...'>" +
+    "<input id='danmaku-in' class='name-input' style='flex:1;' maxlength='30' placeholder='Enterキーでも即送信...' onkeydown='if(event.key===\"Enter\")sendDanmakuFromInput()'>" +
     "<button class='w-btn w-red' onclick='sendDanmakuFromInput()'>送信</button></div>" +
     "<div style='display:flex;gap:5px;flex-wrap:wrap;'>" + sBtns + "</div>"
   );
 }
+
 function sendDanmakuFromInput() {
   const el = document.getElementById("danmaku-in");
   if (!el || !el.value.trim()) return;
-  sendDanmakuMsg(el.value.trim()); el.value = "";
-}
-async function sendDanmakuMsg(text) {
-  spawnDanmakuText(saveData.name + ": " + text);
-  await pushCloud((db) => {
-    db.liveChat = { id: "C_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), text: saveData.name + ": " + text, time: Date.now() };
-  });
-}
-function spawnDanmakuText(msg) {
-  const el = document.createElement("div"); el.textContent = msg;
-  const topPct = 12 + Math.floor(Math.random() * 68);
-  el.style.cssText = "position:fixed;top:" + topPct + "%;left:100vw;white-space:nowrap;font-size:1.45rem;font-weight:900;color:#fff;text-shadow:2px 2px 0 #000,-2px -2px 0 #000,0 0 10px #f59e0b;z-index:9999;pointer-events:none;transition:transform 6.5s linear;";
-  document.body.appendChild(el);
-  requestAnimationFrame(() => { el.style.transform = "translateX(-140vw)"; });
-  setTimeout(() => el.remove(), 6600);
+  sendDanmakuMsg(el.value.trim());
+  el.value = "";
 }
 
-async function openBountyShop() {
-  await pullCloud();
-  const users = Object.values(cloudCache.users || {}).filter(u => u.uid !== saveData.uid);
-  const opts = users.length ? users.map(u => "<option value='" + u.uid + "'>" + u.name + " (所持:" + Number(u.money || 0).toLocaleString() + "円)</option>").join("") : "<option value=''>他のプレイヤーがいません</option>";
-  openModal("🎯 ライバルお邪魔ショップ（お金で妨害を送り込む！）",
-    "<p style='margin-bottom:10px;font-size:0.85rem;'>稼いだお金を使って、ライバルのプレイ画面にリアルタイムで妨害を送り込めます！</p>" +
-    "<div style='margin-bottom:12px;'>ターゲット: <select id='bounty-target' class='name-input' style='width:240px;'>" + opts + "</select></div>" +
-    "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;'>" +
-    "<button class='w-btn w-gray' onclick='buyTrollAttack(\"ink\",15000)'>墨汁かけ (15,000円)</button>" +
-    "<button class='w-btn w-purple' onclick='buyTrollAttack(\"speed\",25000)'>レーン超加速 (25,000円)</button>" +
-    "<button class='w-btn w-blue' onclick='buyTrollAttack(\"mirror\",35000)'>左右ミラー反転 (35,000円)</button>" +
-    "<button class='w-btn w-red' onclick='buyTrollAttack(\"upside\",50000)'>画面上下さかさま (50,000円)</button></div>"
-  );
+async function sendDanmakuMsg(text) {
+  const cid = "C_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  const fullText = saveData.name + ": " + text;
+  liveSyncState.seenChatIds.add(cid);
+  spawnDanmakuText(fullText);
+  await pushCloud((db) => {
+    db.chatLogs = db.chatLogs || new Array();
+    db.chatLogs.push({ id: cid, text: fullText, time: Date.now() });
+    if (db.chatLogs.length > 20) db.chatLogs = db.chatLogs.slice(-20);
+  });
+  const logBox = document.getElementById("chat-log-box");
+  if (logBox) {
+    logBox.innerHTML = (cloudCache.chatLogs || new Array()).slice(-8).map(c => "<div style='padding:3px 0;border-bottom:1px dashed #e2e8f0;'>" + c.text + "</div>").join("");
+    logBox.scrollTop = logBox.scrollHeight;
+  }
 }
-async function buyTrollAttack(type, cost) {
-  const uid = document.getElementById("bounty-target").value;
-  if (!uid) { alert("ターゲットがいません！"); return; }
-  if (saveData.money < cost) { SFX.miss(); alert("所持金が足りません！"); return; }
-  saveData.money -= cost; persist(true);
-  await pushCloud((db) => { db.trolls = db.trolls || {}; db.trolls[uid] = { id: "T_" + Date.now(), type: type, time: Date.now() }; });
-  SFX.win(); alert("ライバルに妨害 [" + type + "] を送り込みました！");
+
+function spawnDanmakuText(msg) {
+  const el = document.createElement("div");
+  el.textContent = msg;
+  const topPct = 10 + Math.floor(Math.random() * 72);
+  el.style.cssText = "position:fixed;top:" + topPct + "%;left:100vw;white-space:nowrap;font-size:1.55rem;font-weight:900;color:#fff;text-shadow:2px 2px 0 #000,-2px -2px 0 #000,0 0 12px #ec4899;z-index:10010;pointer-events:none;transition:transform 6s linear;";
+  document.body.appendChild(el);
+  requestAnimationFrame(() => { el.style.transform = "translateX(-145vw)"; });
+  setTimeout(() => el.remove(), 6100);
 }
 async function openLiveAuction() {
   openModal("🔨 江戸前・黄金マグロ初競りライブオークション", "<p>オークション会場に接続中...</p>");
@@ -186,19 +173,33 @@ window.addEventListener("keydown", (e) => {
   }
 }, true);
 
-setInterval(() => {
+setInterval(async () => {
   initLiveFeatures();
+  await pullCloud();
+
+  const logs = cloudCache.chatLogs || new Array();
+  const now = Date.now();
+  logs.forEach(c => {
+    if (c && c.id && !liveSyncState.seenChatIds.has(c.id)) {
+      liveSyncState.seenChatIds.add(c.id);
+      if (now - (c.time || 0) < 15000) {
+        spawnDanmakuText(c.text);
+      }
+    }
+  });
+  const logBox = document.getElementById("chat-log-box");
+  if (logBox) {
+    logBox.innerHTML = logs.slice(-8).map(c => "<div style='padding:3px 0;border-bottom:1px dashed #e2e8f0;'>" + c.text + "</div>").join("");
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
   const gv = cloudCache.godVoice;
-  if (gv && gv.id && gv.id !== liveSyncState.lastVoiceSpeakId && (Date.now() - gv.time < 12000)) {
+  if (gv && gv.id && gv.id !== liveSyncState.lastVoiceSpeakId && (now - gv.time < 12000)) {
     liveSyncState.lastVoiceSpeakId = gv.id;
     speakJapanese("最高権力者からのお知らせです。" + gv.text);
   }
-  const chat = cloudCache.liveChat;
-  if (chat && chat.id && chat.id !== liveSyncState.lastChatId && (Date.now() - chat.time < 8000)) {
-    liveSyncState.lastChatId = chat.id; spawnDanmakuText(chat.text);
-  }
   const drop = cloudCache.treasureDrop;
-  if (drop && drop.id && drop.id !== liveSyncState.lastDropId && !drop.claimedBy && (Date.now() - drop.time < 10000)) {
+  if (drop && drop.id && drop.id !== liveSyncState.lastDropId && !drop.claimedBy && (now - drop.time < 10000)) {
     liveSyncState.lastDropId = drop.id; SFX.win();
     const box = document.createElement("div");
     box.innerHTML = "🎁 黄金大トロ宝箱！<br><span style='font-size:0.85rem;'>早い者勝ち 100万円！クリック！</span>";
@@ -213,25 +214,25 @@ setInterval(() => {
     setTimeout(() => { if (box.parentNode) box.remove(); }, 10000);
   }
   const frz = cloudCache.darumaFreeze;
-  if (frz && frz.id && frz.id !== liveSyncState.lastFreezeId && (Date.now() - frz.time < 6000)) {
-    liveSyncState.lastFreezeId = frz.id; liveSyncState.freezeUntil = Date.now() + 4000; SFX.miss();
+  if (frz && frz.id && frz.id !== liveSyncState.lastFreezeId && (now - frz.time < 6000)) {
+    liveSyncState.lastFreezeId = frz.id; liveSyncState.freezeUntil = now + 4000; SFX.miss();
     const ov = document.createElement("div");
     ov.style.cssText = "position:fixed;inset:0;background:rgba(185,28,28,0.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:2rem;font-weight:900;z-index:10003;pointer-events:none;text-align:center;";
     ov.innerHTML = "🛑 だるまさんがころんだ！！<br><span style='font-size:1.2rem;color:#fef08a;'>4秒間キーボードに触るな！動いたら罰金5万円！</span>";
     document.body.appendChild(ov); setTimeout(() => ov.remove(), 4000);
   }
   const br = cloudCache.battleRoyale;
-  if (br && br.id && br.id !== liveSyncState.lastBrId && Date.now() < br.endTime) {
+  if (br && br.id && br.id !== liveSyncState.lastBrId && now < br.endTime) {
     liveSyncState.lastBrId = br.id;
     speakJapanese("緊急開催！全員参加のリアルタイム寿司バトルロワイヤル開始！");
     startBattleRoyaleClient(br);
   }
   const auc = cloudCache.liveAuction;
-  if (auc && auc.topUid === saveData.uid && Date.now() > auc.endTime && !auc.paid) {
+  if (auc && auc.topUid === saveData.uid && now > auc.endTime && !auc.paid) {
     auc.paid = true;
     saveData.money = Math.max(0, saveData.money - Number(auc.price));
     saveData.titles.push("黄金大トロ落札王");
     persist(true); SFX.win();
     alert("🎉 黄金マグロ初競りを " + Number(auc.price).toLocaleString() + "円で落札しました！称号『黄金大トロ落札王』獲得！");
   }
-}, 1500);
+}, 800);
