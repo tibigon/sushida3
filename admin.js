@@ -191,56 +191,74 @@ function renderUserManagePanel() {
   const userEntries = Object.values(cloudCache.users || {});
   const userRows = userEntries.length ? userEntries.map(u => {
     const isBan = (cloudCache.banned || new Array()).includes(u.uid);
-    return "<div class='list-card' style='flex-direction:column;align-items:stretch;'>" +
-      "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;'>" +
+    return "<div class='list-card' style='flex-wrap:wrap;gap:8px;'>" +
       "<div><strong>" + u.name + "</strong> <span style='font-size:0.75rem;color:#666;'>(" + u.uid + ")</span> " +
       (isBan ? "<span style='color:#dc2626;font-weight:bold;'>[BAN中]</span>" : "") +
-      "<div style='font-size:0.84rem;margin-top:2px;'>所持金: <strong>" + Number(u.money || 0).toLocaleString() + "円</strong> / 転生: <strong>★" + (u.rebirth || 0) + "</strong> / 店舗: <strong>Lv." + (u.shopLv || 1) + "</strong> / <b style='color:#0369a1;'>合言葉: [" + (u.pin || "未設定") + "]</b></div></div></div>" +
-      "<div style='display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;padding-top:6px;border-top:1px dashed #cbd5e1;'>" +
-      "<button class='w-btn w-green' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"money_add\",100000)'>💰+10万</button>" +
-      "<button class='w-btn w-gold' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"money_add\",1000000)'>💎+100万</button>" +
-      "<button class='w-btn w-gray' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"money_zero\",0)'>💸所持金0</button>" +
-      "<button class='w-btn w-blue' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"money_set\",0)'>✏️金額指定</button>" +
-      "<button class='w-btn w-purple' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"rb_add\",1)'>⭐転生+1</button>" +
-      "<button class='w-btn w-purple' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"rb_max\",10)'>👑転生MAX</button>" +
-      "<button class='w-btn w-gray' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"rb_zero\",0)'>🔄転生0</button>" +
-      "<button class='w-btn w-orange' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"shop_add\",1)'>🏪店舗Lv+1</button>" +
-      "<button class='w-btn w-orange' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"shop_max\",8)'>🏯店舗Lv8</button>" +
-      "<button class='w-btn w-blue' style='padding:4px 7px;font-size:0.73rem;' onclick='adminQuickMod(\"" + u.uid + "\",\"pin_set\",0)'>🔑合言葉変更</button>" +
-      "<button class='w-btn w-amber' style='padding:4px 7px;font-size:0.73rem;' onclick='adminToggleBan(\"" + u.uid + "\")'>" + (isBan ? "BAN解除" : "🚫BAN") + "</button>" +
-      "<button class='w-btn w-red' style='padding:4px 7px;font-size:0.73rem;' onclick='adminDeleteUser(\"" + u.uid + "\")'>🗑️削除</button>" +
+      "<div style='font-size:0.83rem;margin-top:2px;'>所持金: <strong>" + Number(u.money || 0).toLocaleString() + "円</strong> / 転生: <strong>★" + (u.rebirth || 0) + "</strong> / 店舗: <strong>Lv." + (u.shopLv || 1) + "</strong> / <b style='color:#0369a1;'>合言葉: [" + (u.pin || "未設定") + "]</b></div></div>" +
+      "<div style='display:flex;gap:5px;flex-wrap:wrap;'>" +
+      "<button class='w-btn w-blue' style='padding:6px 10px;font-size:0.8rem;' onclick='openUserControlPad(\"" + u.uid + "\")'>⚙️ ステータス操作</button>" +
+      "<button class='w-btn w-amber' style='padding:6px 10px;font-size:0.8rem;' onclick='adminToggleBan(\"" + u.uid + "\")'>" + (isBan ? "解除" : "🚫 BAN") + "</button>" +
+      "<button class='w-btn w-red' style='padding:6px 10px;font-size:0.8rem;' onclick='adminDeleteUser(\"" + u.uid + "\")'>🗑️ 削除</button>" +
       "</div></div>";
   }).join("") : "<p>登録ユーザーなし</p>";
-  openModal("👤 プレイヤー・合言葉・ステータス個別操作", userRows);
+  openModal("👤 プレイヤー・合言葉管理", userRows);
+}
+
+function openUserControlPad(uid) {
+  const u = (cloudCache.users || {})[uid];
+  if (!u) return;
+  const rbBtns = new Array(0, 1, 2, 3, 5, 8, 10).map(n =>
+    "<button class='w-btn " + ((u.rebirth || 0) === n ? "w-red" : "w-purple") + "' style='padding:6px 10px;' onclick='adminQuickMod(\"" + uid + "\",\"rb_exact\"," + n + ")'>★" + n + "</button>"
+  ).join("");
+  const shopBtns = new Array(1, 2, 3, 4, 5, 6, 7, 8).map(n =>
+    "<button class='w-btn " + ((u.shopLv || 1) === n ? "w-red" : "w-orange") + "' style='padding:6px 10px;' onclick='adminQuickMod(\"" + uid + "\",\"shop_exact\"," + n + ")'>Lv." + n + "</button>"
+  ).join("");
+
+  const html =
+    "<div style='background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:10px;margin-bottom:12px;'>" +
+    "<div style='font-size:1.05rem;font-weight:bold;'>対象: " + u.name + " <span style='font-size:0.8rem;color:#666;'>(" + uid + ")</span></div>" +
+    "<div style='margin-top:4px;font-size:0.9rem;'>所持金: <strong style='color:#b91c1c;'>" + Number(u.money || 0).toLocaleString() + " 円</strong> | 転生: <strong>★" + (u.rebirth || 0) + "</strong> | 店舗: <strong>Lv." + (u.shopLv || 1) + "</strong> | 合言葉: <strong style='color:#0369a1;'>" + (u.pin || "未設定") + "</strong></div></div>" +
+    "<div style='font-weight:bold;margin-bottom:6px;'>💰 所持金ボタン操作</div>" +
+    "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" +
+    "<button class='w-btn w-green' onclick='adminQuickMod(\"" + uid + "\",\"money_add\",10000)'>+1万円</button>" +
+    "<button class='w-btn w-green' onclick='adminQuickMod(\"" + uid + "\",\"money_add\",100000)'>+10万円</button>" +
+    "<button class='w-btn w-gold' onclick='adminQuickMod(\"" + uid + "\",\"money_add\",1000000)'>+100万円</button>" +
+    "<button class='w-btn w-gold' onclick='adminQuickMod(\"" + uid + "\",\"money_add\",100000000)'>+1億円</button>" +
+    "<button class='w-btn w-amber' onclick='adminQuickMod(\"" + uid + "\",\"money_add\",-100000)'>-10万円</button>" +
+    "<button class='w-btn w-gray' onclick='adminQuickMod(\"" + uid + "\",\"money_zero\",0)'>0円にリセット</button></div>" +
+    "<div style='font-weight:bold;margin-bottom:6px;'>⭐ 転生回数（★0〜★10 一発指定）</div>" +
+    "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" + rbBtns + "</div>" +
+    "<div style='font-weight:bold;margin-bottom:6px;'>🏪 店舗レベル（Lv.1〜Lv.8 一発指定）</div>" +
+    "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" + shopBtns + "</div>" +
+    "<div style='font-weight:bold;margin-bottom:6px;'>🔑 合言葉（PIN）変更ボタン</div>" +
+    "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;'>" +
+    "<input id='pad-pin-in' class='name-input' style='width:140px;' value='" + (u.pin || "") + "'>" +
+    "<button class='w-btn w-blue' onclick='adminQuickMod(\"" + uid + "\",\"pin_input\",0)'>この合言葉に決定</button>" +
+    "<button class='w-btn w-purple' onclick='adminQuickMod(\"" + uid + "\",\"pin_rand\",0)'>🎲 ランダム4桁発行</button></div>" +
+    "<button class='w-btn w-gray' onclick='renderUserManagePanel()'>← プレイヤー一覧へ戻る</button>";
+  openModal("⚙️ プレイヤー個別ステータス操作盤", html);
 }
 
 async function adminQuickMod(uid, action, val) {
-  const u = (cloudCache.users || {})[uid];
-  if (!u) return;
-  let customVal = null;
-  if (action === "money_set") {
-    customVal = prompt(u.name + " の新しい所持金（円）を入力:", u.money);
-    if (customVal === null || isNaN(Number(customVal))) return;
-  } else if (action === "pin_set") {
-    customVal = prompt(u.name + " の新しい合言葉（PIN）を入力:", u.pin || "");
-    if (customVal === null || !customVal.trim()) return;
+  let pinVal = "";
+  if (action === "pin_input") {
+    pinVal = (document.getElementById("pad-pin-in").value || "").trim();
+    if (!pinVal) return;
+  } else if (action === "pin_rand") {
+    pinVal = String(Math.floor(1000 + Math.random() * 9000));
   }
   await pushCloud((db) => {
     const target = (db.users || {})[uid];
     if (!target) return;
-    if (action === "money_add") target.money = Number(target.money || 0) + val;
+    if (action === "money_add") target.money = Math.max(0, Number(target.money || 0) + val);
     if (action === "money_zero") target.money = 0;
-    if (action === "money_set") target.money = Number(customVal);
-    if (action === "rb_add") target.rebirth = Math.min(10, Number(target.rebirth || 0) + 1);
-    if (action === "rb_max") target.rebirth = 10;
-    if (action === "rb_zero") target.rebirth = 0;
-    if (action === "shop_add") target.shopLv = Math.min(8, Number(target.shopLv || 1) + 1);
-    if (action === "shop_max") target.shopLv = 8;
-    if (action === "pin_set") target.pin = customVal.trim();
+    if (action === "rb_exact") target.rebirth = val;
+    if (action === "shop_exact") target.shopLv = val;
+    if (action === "pin_input" || action === "pin_rand") target.pin = pinVal;
     target.adminEditedAt = Date.now();
   });
   SFX.win();
-  renderUserManagePanel();
+  openUserControlPad(uid);
 }
 
 async function setupInitialGodPass() {
