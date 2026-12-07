@@ -4,7 +4,7 @@ let trollState = { speedMul: 1, lastTrollId: "", lastVoiceId: "" };
 
 let cloudCache = {
   users: {}, banned: new Array(),
-  banner: "スプシ打3 ULTRA！合言葉クラウド保存・寿司ネタ30種・12種リアルタイム妨害・完全同期実装",
+  banner: "スプシ打3 ULTRA！リアルタイム同期・寿司ネタ30種・虹色家宝ガチャ＆王座アリーナ実装",
   ranking: new Array(), adminHash: "", schoolLockMode: "auto", trolls: {}, rooms: {},
   liveScreens: {}, godVoice: null, serverFeverUntil: 0
 };
@@ -50,6 +50,13 @@ function applyIncomingCloudEffects() {
     saveData = Object.assign({}, saveData, cloudUser, { _lastAppliedEdit: cloudUser.adminEditedAt });
     localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
     updateAllUI();
+    SFX.win();
+    if (typeof spawnParticles === "function") spawnParticles(new Array("#facc15", "#a855f7", "#38bdf8"), 45);
+    const notice = document.createElement("div");
+    notice.style.cssText = "position:fixed;top:14%;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border:4px solid #facc15;padding:16px 26px;border-radius:16px;font-weight:900;font-size:1.15rem;z-index:10005;box-shadow:0 12px 30px rgba(0,0,0,0.75);text-align:center;";
+    notice.innerHTML = "⚡ 最高権力者の神の介入！<br>所持金: " + Number(saveData.money).toLocaleString() + "円 / 転生★" + saveData.rebirth + " / 店舗Lv." + saveData.shopLv;
+    document.body.appendChild(notice);
+    setTimeout(() => notice.remove(), 5000);
   }
   const gv = cloudCache.godVoice;
   if (gv && gv.id && gv.id !== trollState.lastVoiceId && (Date.now() - gv.time < 12000)) {
@@ -208,7 +215,7 @@ const defaultSave = {
   baitCount: 0, customMenus: new Array(), interior: "標準の白木カウンター",
   gachaBox: new Array(), titles: new Array("駆け出し板前"), activeTitle: "駆け出し板前",
   dailyDone: false, pet: { name: "シャリわんこ", lv: 1, exp: 0 },
-  stockShares: 0, stockPrice: 1000, zukan: {}, unlockedTrophies: new Array()
+  arenaRating: 1000, zukan: {}, unlockedTrophies: new Array()
 };
 let saveData = Object.assign({}, defaultSave, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}"));
 
@@ -218,6 +225,13 @@ function persist(sync = false) {
   if (sync) {
     pushCloud((db) => {
       db.users = db.users || {};
+      const remote = db.users[saveData.uid];
+      if (remote && remote.adminEditedAt && remote.adminEditedAt !== saveData._lastAppliedEdit) {
+        saveData = Object.assign({}, saveData, remote, { _lastAppliedEdit: remote.adminEditedAt });
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+        updateAllUI();
+        return;
+      }
       db.users[saveData.uid] = Object.assign({}, saveData, { updatedAt: Date.now() });
     });
   }
