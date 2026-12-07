@@ -56,7 +56,7 @@ async function sendDanmakuMsg(text) {
   await pushCloud((db) => {
     db.chatLogs = db.chatLogs || new Array();
     db.chatLogs.push({ id: cid, text: fullText, time: Date.now() });
-    if (db.chatLogs.length > 20) db.chatLogs = db.chatLogs.slice(-20);
+    if (db.chatLogs.length > 15) db.chatLogs = db.chatLogs.slice(-15);
   });
   const logBox = document.getElementById("chat-log-box");
   if (logBox) {
@@ -74,10 +74,10 @@ function spawnDanmakuText(msg) {
   requestAnimationFrame(() => { el.style.transform = "translateX(-145vw)"; });
   setTimeout(() => el.remove(), 6100);
 }
+
 async function openLiveAuction() {
   openModal("🔨 江戸前・黄金マグロ初競りライブオークション", "<p>オークション会場に接続中...</p>");
-  async function drawAuc() {
-    await pullCloud();
+  function drawAuc() {
     const auc = cloudCache.liveAuction;
     const now = Date.now();
     if (!auc || now > auc.endTime) {
@@ -98,7 +98,7 @@ async function openLiveAuction() {
       "<button class='w-btn w-red' style='font-size:1.05rem;padding:10px 24px;' " + (saveData.money < nextBid ? "disabled" : "") + " onclick='bidLiveAuction(" + nextBid + ")'>🔨 " + nextBid.toLocaleString() + " 円で入札する！</button></div>";
   }
   drawAuc();
-  activeInterval = setInterval(drawAuc, 1000);
+  activeInterval = setInterval(drawAuc, 500);
 }
 async function startNewAuction() {
   await pushCloud((db) => {
@@ -131,7 +131,7 @@ function startBattleRoyaleClient(br) {
       drawBr();
     } else SFX.miss();
   };
-  async function drawBr() {
+  function drawBr() {
     const rem = Math.max(0, (br.endTime - Date.now()) / 1000).toFixed(1);
     const d = eng.getDisplay();
     const players = Object.values((cloudCache.battleRoyale || {}).scores || {}).sort((a, b) => b.score - a.score);
@@ -147,7 +147,7 @@ function startBattleRoyaleClient(br) {
   let syncTick = 0;
   activeInterval = setInterval(async () => {
     syncTick++;
-    if (syncTick % 12 === 0) {
+    if (syncTick % 25 === 0) {
       await pushCloud((db) => {
         if (db.battleRoyale && db.battleRoyale.id === br.id) {
           db.battleRoyale.scores = db.battleRoyale.scores || {};
@@ -173,16 +173,15 @@ window.addEventListener("keydown", (e) => {
   }
 }, true);
 
-setInterval(async () => {
+setInterval(() => {
   initLiveFeatures();
-  await pullCloud();
 
   const logs = cloudCache.chatLogs || new Array();
   const now = Date.now();
   logs.forEach(c => {
     if (c && c.id && !liveSyncState.seenChatIds.has(c.id)) {
       liveSyncState.seenChatIds.add(c.id);
-      if (now - (c.time || 0) < 15000) {
+      if (now - (c.time || 0) < 20000) {
         spawnDanmakuText(c.text);
       }
     }
@@ -194,12 +193,12 @@ setInterval(async () => {
   }
 
   const gv = cloudCache.godVoice;
-  if (gv && gv.id && gv.id !== liveSyncState.lastVoiceSpeakId && (now - gv.time < 12000)) {
+  if (gv && gv.id && gv.id !== liveSyncState.lastVoiceSpeakId && (now - gv.time < 15000)) {
     liveSyncState.lastVoiceSpeakId = gv.id;
     speakJapanese("最高権力者からのお知らせです。" + gv.text);
   }
   const drop = cloudCache.treasureDrop;
-  if (drop && drop.id && drop.id !== liveSyncState.lastDropId && !drop.claimedBy && (now - drop.time < 10000)) {
+  if (drop && drop.id && drop.id !== liveSyncState.lastDropId && !drop.claimedBy && (now - drop.time < 12000)) {
     liveSyncState.lastDropId = drop.id; SFX.win();
     const box = document.createElement("div");
     box.innerHTML = "🎁 黄金大トロ宝箱！<br><span style='font-size:0.85rem;'>早い者勝ち 100万円！クリック！</span>";
@@ -214,7 +213,7 @@ setInterval(async () => {
     setTimeout(() => { if (box.parentNode) box.remove(); }, 10000);
   }
   const frz = cloudCache.darumaFreeze;
-  if (frz && frz.id && frz.id !== liveSyncState.lastFreezeId && (now - frz.time < 6000)) {
+  if (frz && frz.id && frz.id !== liveSyncState.lastFreezeId && (now - frz.time < 8000)) {
     liveSyncState.lastFreezeId = frz.id; liveSyncState.freezeUntil = now + 4000; SFX.miss();
     const ov = document.createElement("div");
     ov.style.cssText = "position:fixed;inset:0;background:rgba(185,28,28,0.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:2rem;font-weight:900;z-index:10003;pointer-events:none;text-align:center;";
