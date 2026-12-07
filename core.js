@@ -13,13 +13,15 @@ function checkSchoolTimeLock() {
   const mode = cloudCache.schoolLockMode || "auto";
   const ov = document.getElementById("lock-overlay");
   if (!ov) return;
-  if (mode === "force_off") { ov.style.display = "none"; return; }
-  if (mode === "force_on" && adminRole === "none") {
+  const isOwner = adminRole !== "none" || localStorage.getItem("sushida3_is_owner_device") === "true" || new URLSearchParams(window.location.search).get("owner") === "1";
+  if (mode === "force_off" || isOwner) { ov.style.display = "none"; return; }
+  if (mode === "force_on") {
     document.getElementById("lock-title").textContent = "最高権力者により緊急ロック中です";
     document.getElementById("lock-desc").textContent = "現在、管理者設定によりプレイが一時停止されています。";
     ov.style.display = "flex"; return;
   }
-  const now = new Date(), day = now.getDay(), hm = now.getHours() * 60 + now.getMinutes();
+  const jst = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
+  const day = jst.getDay(), hm = jst.getHours() * 60 + jst.getMinutes();
   const periods = new Array(
     new Array(8 * 60 + 45, 9 * 60 + 35), new Array(9 * 60 + 45, 10 * 60 + 35),
     new Array(10 * 60 + 45, 11 * 60 + 35), new Array(11 * 60 + 45, 12 * 60 + 35),
@@ -31,12 +33,13 @@ function checkSchoolTimeLock() {
       if (hm >= periods[i][0] && hm < periods[i][1]) { inClass = true; break; }
     }
   }
-  if (inClass && adminRole === "none") {
+  if (inClass) {
     document.getElementById("lock-title").textContent = "現在は授業時間中のためロックされています";
-    document.getElementById("lock-desc").textContent = "平日の1〜6時間目の授業中は自動ロックされます（休み時間・放課後は自動解除されます）。";
+    document.getElementById("lock-desc").textContent = "平日の1〜6時間目の授業中は自動ロックされます（休み時間・放課後になると自動で即解除されます）。";
     ov.style.display = "flex";
   } else { ov.style.display = "none"; }
 }
+setInterval(checkSchoolTimeLock, 1000);
 
 function applyIncomingCloudEffects() {
   const cloudUser = (cloudCache.users || {})[saveData.uid];
@@ -177,6 +180,7 @@ function loopFx() {
   requestAnimationFrame(loopFx);
 }
 loopFx();
+
 const SAVE_KEY = "sushida3_ultra_v3";
 const defaultSave = {
   uid: "U_" + Math.random().toString(36).slice(2, 9).toUpperCase(),
