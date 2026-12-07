@@ -1,12 +1,17 @@
+if (new URLSearchParams(window.location.search).get("reset") === "1") {
+  localStorage.removeItem("sushida3_ultra_v3");
+}
+
 const CLOUD_URL = "https://api." + "npoint.io/" + "3fa894aac908ddb315fc";
 let adminRole = "none";
 let trollState = { speedMul: 1, lastTrollId: "", lastVoiceId: "" };
+let isPulling = false;
 
 let cloudCache = {
   users: {}, banned: new Array(),
   banner: "スプシ打3 ULTRA！リアルタイム同期・寿司ネタ30種・虹色家宝ガチャ＆王座アリーナ実装",
   ranking: new Array(), adminHash: "", schoolLockMode: "auto", trolls: {}, rooms: {},
-  liveScreens: {}, godVoice: null, serverFeverUntil: 0
+  liveScreens: {}, godVoice: null, serverFeverUntil: 0, chatLogs: new Array()
 };
 
 function checkSchoolTimeLock() {
@@ -108,26 +113,39 @@ function applyIncomingCloudEffects() {
 }
 
 async function pullCloud() {
+  if (isPulling) return;
+  isPulling = true;
   try {
     const res = await fetch(CLOUD_URL, { cache: "no-store" });
-    if (!res.ok) return;
+    if (!res.ok) { isPulling = false; return; }
     const data = await res.json();
     cloudCache = Object.assign(cloudCache, data);
     if (cloudCache.banner) document.getElementById("top-banner").textContent = cloudCache.banner;
     const st = document.getElementById("cloud-status");
     if (st) {
       const nowStr = new Date().toLocaleTimeString("ja-JP", { hour12: false });
-      st.textContent = "リアルタイム同期中 (" + nowStr + ")";
+      st.textContent = "同期完了 (" + nowStr + ")";
       st.style.color = "#16a34a";
     }
+    let banOv = document.getElementById("ban-overlay");
     if ((cloudCache.banned || new Array()).includes(saveData.uid)) {
-      document.body.innerHTML = "<div style='padding:40px;text-align:center;'><h1>アクセス制限</h1><p>管理者により利用停止されています。</p></div>";
+      if (!banOv) {
+        banOv = document.createElement("div");
+        banOv.id = "ban-overlay";
+        banOv.style.cssText = "position:fixed;inset:0;background:#1e1b18;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99999;text-align:center;padding:24px;";
+        banOv.innerHTML = "<div style='font-size:3rem;'>🚫</div><h1 style='color:#ef4444;margin:10px 0;'>アクセス制限中（BAN）</h1><p>最高権力者により一時的にプレイが制限されています。解除されるまでお待ちください。</p>";
+        document.body.appendChild(banOv);
+      }
+      isPulling = false;
       return;
+    } else if (banOv) {
+      banOv.remove();
     }
     applyIncomingCloudEffects();
     if (typeof updateAdminButtonVisibility === "function") updateAdminButtonVisibility();
     checkSchoolTimeLock();
   } catch (e) {}
+  isPulling = false;
 }
 
 async function pushCloud(fn) {
@@ -136,6 +154,8 @@ async function pushCloud(fn) {
     const latest = res.ok ? await res.json() : cloudCache;
     cloudCache = Object.assign(cloudCache, latest);
     fn(cloudCache);
+    if (cloudCache.chatLogs && cloudCache.chatLogs.length > 15) cloudCache.chatLogs = cloudCache.chatLogs.slice(-15);
+    if (cloudCache.ranking && cloudCache.ranking.length > 20) cloudCache.ranking = cloudCache.ranking.slice(0, 20);
     await fetch(CLOUD_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -146,7 +166,7 @@ async function pushCloud(fn) {
     checkSchoolTimeLock();
   } catch (e) {}
 }
-setInterval(pullCloud, 1500);
+setInterval(pullCloud, 3000);
 let soundOn = true, bgmOn = false, bgmTimer = null, bgmStep = 0;
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playTone(freq, type, dur, vol = 0.07) {
