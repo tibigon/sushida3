@@ -23,9 +23,12 @@ function checkSchoolTimeLock() {
   const jst = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
   const day = jst.getDay(), hm = jst.getHours() * 60 + jst.getMinutes();
   const periods = new Array(
-    new Array(8 * 60 + 45, 9 * 60 + 35), new Array(9 * 60 + 45, 10 * 60 + 35),
-    new Array(10 * 60 + 45, 11 * 60 + 35), new Array(11 * 60 + 45, 12 * 60 + 35),
-    new Array(13 * 60 + 25, 14 * 60 + 15), new Array(14 * 60 + 25, 15 * 60 + 15)
+    new Array(8 * 60 + 30, 9 * 60 + 20),
+    new Array(9 * 60 + 30, 10 * 60 + 20),
+    new Array(10 * 60 + 30, 11 * 60 + 20),
+    new Array(11 * 60 + 30, 12 * 60 + 20),
+    new Array(13 * 60 + 25, 14 * 60 + 15),
+    new Array(14 * 60 + 25, 15 * 60 + 15)
   );
   let inClass = false;
   if (day >= 1 && day <= 5) {
