@@ -7,10 +7,9 @@ function updateAdminButtonVisibility() {
   const box = document.getElementById("admin-corner");
   if (!box) return;
   const q = new URLSearchParams(window.location.search);
-  const isUrlAdmin = q.get("owner") === "1" || q.get("sub") === "1" || q.get("mini") === "1";
-  if (isUrlAdmin) localStorage.setItem(OWNER_KEY, "true");
-  const isAuthDevice = localStorage.getItem(OWNER_KEY) === "true" || adminRole !== "none";
-  if (isAuthDevice) {
+  const isUrlOwner = q.get("owner") === "1";
+  const isStrictRole = adminRole === "god" || adminRole === "sub" || adminRole === "mini";
+  if (isUrlOwner || isStrictRole) {
     box.style.display = "flex";
     const label = adminRole === "sub" ? "🛡️ 副管理者パネル" : (adminRole === "mini" ? "🔰 ミニ管理者パネル" : "👑 管理者モード");
     box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>" + label + "</button>";
@@ -251,6 +250,7 @@ function sendSelectedTroll(type) {
   const uid = document.getElementById("troll-target-sel").value;
   if (uid) adminSendTroll(uid, type);
 }
+
 function renderUserManagePanel() {
   const userEntries = Object.values(cloudCache.users || {});
   const userRows = userEntries.length ? userEntries.map(u => {
