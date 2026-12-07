@@ -1,264 +1,196 @@
-function makeCanvasArt(w, h, fn) {
-  const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  const ctx = c.getContext("2d");
-  fn(ctx, w, h);
-  return '<img src="' + c.toDataURL() + '" style="width:' + w + 'px;height:' + h + 'px;object-fit:contain;display:block;margin:0 auto;">';
+function renderSushiPlateArt(type, tier = 0) {
+  const plates = new Array(
+    { base: "#f8fafc", rim: "#94a3b8", inner: "#e2e8f0", glow: "" },
+    { base: "#dcfce7", rim: "#16a34a", inner: "#86efac", glow: "" },
+    { base: "#fee2e2", rim: "#dc2626", inner: "#fca5a5", glow: "" },
+    { base: "#f1f5f9", rim: "#475569", inner: "#cbd5e1", glow: "drop-shadow(0 0 6px rgba(148,163,184,0.8))" },
+    { base: "#fef9c3", rim: "#ca8a04", inner: "#fde047", glow: "drop-shadow(0 0 10px rgba(250,204,21,0.9))" }
+  );
+  const pl = plates[Math.min(4, Math.max(0, tier))];
+  const uid = "g_" + Math.random().toString(36).slice(2, 7);
+
+  let sushiSvg = "";
+  const shari = `<ellipse cx="75" cy="64" rx="34" ry="15" fill="url(#shari_${uid})" stroke="#cbd5e1" stroke-width="1.2"/>
+    <path d="M52,62 Q65,58 78,62 M60,67 Q75,64 90,67 M48,66 Q58,64 65,67" stroke="#e2e8f0" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+
+  if (type === "maguro" || type === "tyuutoro" || type === "ootoro" || type === "katsuo") {
+    const c1 = type === "ootoro" ? "#fda4af" : (type === "tyuutoro" ? "#fb7185" : (type === "katsuo" ? "#991b1b" : "#e11d48"));
+    const c2 = type === "ootoro" ? "#fecdd3" : (type === "tyuutoro" ? "#f43f5e" : (type === "katsuo" ? "#7f1d1d" : "#9f1239"));
+    const sashi = (type === "ootoro" || type === "tyuutoro")
+      ? `<path d="M46,48 L62,56 M58,44 L76,55 M72,43 L90,54 M86,45 L102,54" stroke="#fff1f2" stroke-width="${type === "ootoro" ? 3.2 : 1.8}" stroke-linecap="round" opacity="0.85"/>`
+      : `<path d="M52,47 Q75,44 98,47" stroke="#fda4af" stroke-width="1.5" fill="none" opacity="0.6"/>`;
+    sushiSvg = `${shari}
+      <defs><linearGradient id="neta_${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
+      <path d="M36,54 C36,38 114,38 114,54 C114,61 95,62 75,62 C55,62 36,61 36,54 Z" fill="url(#neta_${uid})" stroke="#881337" stroke-width="1.2"/>
+      ${sashi}
+      <ellipse cx="66" cy="44" rx="18" ry="3.5" fill="#fff" opacity="0.45"/>`;
+  } else if (type === "salmon" || type === "aburi" || type === "salmon_avo") {
+    sushiSvg = `${shari}
+      <defs><linearGradient id="sal_${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fb923c"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs>
+      <path d="M36,54 C36,38 114,38 114,54 C114,61 95,62 75,62 C55,62 36,61 36,54 Z" fill="url(#sal_${uid})" stroke="#9a3412" stroke-width="1.2"/>
+      <path d="M48,46 L64,57 M62,43 L80,57 M76,43 L94,56 M90,45 L105,55" stroke="#ffedd5" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
+      ${type === "aburi" ? `<path d="M44,46 Q60,51 75,45 Q90,51 106,46" stroke="#431407" stroke-width="3.2" fill="none" opacity="0.75"/>` : ""}
+      ${type === "salmon_avo" ? `<ellipse cx="75" cy="43" rx="22" ry="6" fill="#84cc16" stroke="#3f6212" stroke-width="1.2"/><ellipse cx="75" cy="42" rx="14" ry="3" fill="#fef08a"/>` : ""}
+      <ellipse cx="65" cy="43" rx="16" ry="3" fill="#fff" opacity="0.45"/>`;
+  } else if (type === "tamago") {
+    sushiSvg = `${shari}
+      <rect x="40" y="38" width="70" height="20" rx="5" fill="#facc15" stroke="#ca8a04" stroke-width="1.4"/>
+      <rect x="43" y="40" width="64" height="6" rx="2" fill="#fef08a" opacity="0.8"/>
+      <rect x="68" y="37" width="14" height="34" rx="2" fill="#1e293b"/>`;
+  } else if (type === "ikura" || type === "uni" || type === "corn" || type === "kanimiso" || type === "negitoro" || type === "yukke") {
+    const topCol = type === "ikura" ? "#ea580c" : (type === "uni" ? "#f59e0b" : (type === "corn" ? "#fde047" : (type === "kanimiso" ? "#65a30d" : "#f43f5e")));
+    let grains = "";
+    for (let i = 0; i < 16; i++) {
+      const gx = 50 + (i % 6) * 9 + (i % 2) * 3;
+      const gy = 38 + Math.floor(i / 6) * 5;
+      grains += `<circle cx="${gx}" cy="${gy}" r="4.8" fill="${topCol}" stroke="#7c2d12" stroke-width="0.7"/><circle cx="${gx - 1.5}" cy="${gy - 1.5}" r="1.5" fill="#fff" opacity="0.8"/>`;
+    }
+    sushiSvg = `<path d="M44,42 L106,42 L102,70 C102,75 48,75 48,70 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+      <ellipse cx="75" cy="42" rx="31" ry="9" fill="${topCol}"/>
+      ${grains}`;
+  } else if (type === "ebi" || type === "amaebi" || type === "kani") {
+    const col = type === "amaebi" ? "#fb7185" : (type === "kani" ? "#ef4444" : "#f97316");
+    sushiSvg = `${shari}
+      <path d="M36,53 C42,38 98,38 106,52 C100,59 44,59 36,53 Z" fill="${col}" stroke="#9a3412" stroke-width="1.2"/>
+      <path d="M52,43 L56,55 M66,42 L70,56 M80,43 L84,55" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M104,50 L122,40 L118,52 L124,60 L104,54 Z" fill="#dc2626"/>
+      <ellipse cx="65" cy="43" rx="16" ry="3" fill="#fff" opacity="0.45"/>`;
+  } else {
+    const bodyCol = (type === "unagi" || type === "anago") ? "#78350f" : (type === "kappa" || type === "menegi" ? "#16a34a" : "#f8fafc");
+    sushiSvg = `${shari}
+      <path d="M38,53 C38,38 112,38 112,53 C112,60 38,60 38,53 Z" fill="${bodyCol}" stroke="#64748b" stroke-width="1.2"/>
+      <ellipse cx="68" cy="44" rx="18" ry="3.5" fill="#fff" opacity="0.5"/>`;
+  }
+
+  return `<svg width="150" height="96" viewBox="0 0 150 96" style="${pl.glow}">
+    <defs>
+      <radialGradient id="shari_${uid}" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e2e8f0"/></radialGradient>
+    </defs>
+    <ellipse cx="75" cy="74" rx="68" ry="18" fill="${pl.rim}"/>
+    <ellipse cx="75" cy="70" rx="66" ry="16" fill="${pl.base}" stroke="${pl.rim}" stroke-width="2"/>
+    <ellipse cx="75" cy="70" rx="52" ry="11" fill="none" stroke="${pl.inner}" stroke-width="1.5"/>
+    ${sushiSvg}
+  </svg>`;
+}
+function renderFighterArt(id) {
+  if (id === "f_dragon") {
+    return `<svg width="78" height="78" viewBox="0 0 100 100">
+      <defs>
+        <radialGradient id="urglow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a"/><stop offset="60%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#7e22ce"/></radialGradient>
+        <linearGradient id="drbody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="46" fill="url(#urglow)" stroke="#facc15" stroke-width="3"/>
+      <path d="M18,52 L6,30 L28,42 Z M82,52 L94,30 L72,42 Z" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>
+      <path d="M26,74 C22,42 36,22 50,22 C64,22 78,42 74,74 Z" fill="url(#drbody)" stroke="#1e3a8a" stroke-width="2"/>
+      <path d="M35,25 L26,8 L43,21 M65,25 L74,8 L57,21" fill="#fde047" stroke="#ca8a04" stroke-width="1.5"/>
+      <ellipse cx="50" cy="48" rx="18" ry="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+      <path d="M33,46 C35,36 65,36 67,46 Z" fill="#f43f5e"/>
+      <circle cx="42" cy="34" r="3.8" fill="#fef08a"/><circle cx="42" cy="34" r="1.8" fill="#dc2626"/>
+      <circle cx="58" cy="34" r="3.8" fill="#fef08a"/><circle cx="58" cy="34" r="1.8" fill="#dc2626"/>
+      <path d="M16,82 L84,18" stroke="#fef08a" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+    </svg>`;
+  }
+  if (id === "f_otoro") {
+    return `<svg width="78" height="78" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="#7f1d1d" stroke="#facc15" stroke-width="3"/>
+      <path d="M14,26 L30,44 L18,48 L34,68" stroke="#facc15" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M86,26 L70,44 L82,48 L66,68" stroke="#facc15" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <circle cx="50" cy="48" r="24" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/>
+      <path d="M26,40 L74,40 L66,22 L34,22 Z" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+      <path d="M40,22 L50,10 L60,22 Z" fill="#facc15"/>
+      <rect x="26" y="37" width="48" height="6" fill="#fff"/>
+      <circle cx="42" cy="50" r="3" fill="#0f172a"/><circle cx="58" cy="50" r="3" fill="#0f172a"/>
+      <path d="M43,60 Q50,65 57,60" stroke="#9f1239" stroke-width="2.5" fill="none"/>
+    </svg>`;
+  }
+  if (id === "f_salmon") {
+    return `<svg width="78" height="78" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="#9a3412" stroke="#fb923c" stroke-width="3"/>
+      <path d="M22,74 Q14,45 32,26 Q50,10 68,26 Q86,45 78,74 Z" fill="#f97316"/>
+      <circle cx="50" cy="52" r="22" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
+      <path d="M30,44 L70,44 L64,28 L36,28 Z" fill="#ea580c"/>
+      <path d="M38,28 L46,44 M50,28 L58,44" stroke="#fff" stroke-width="2.5"/>
+      <circle cx="43" cy="53" r="3" fill="#1c1917"/><circle cx="57" cy="53" r="3" fill="#1c1917"/>
+      <path d="M44,62 L56,62" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`;
+  }
+  return `<svg width="78" height="78" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="45" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+    <circle cx="50" cy="52" r="24" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <rect x="26" y="34" width="48" height="8" rx="3" fill="#fff" stroke="#0284c7" stroke-width="1.5"/>
+    <circle cx="42" cy="52" r="3" fill="#1e293b"/><circle cx="58" cy="52" r="3" fill="#1e293b"/>
+    <path d="M44,61 Q50,66 56,61" stroke="#b45309" stroke-width="2.5" fill="none"/>
+  </svg>`;
+}
+function renderPetArt(lv) {
+  if (lv >= 15) {
+    return `<svg width="135" height="135" viewBox="0 0 120 120">
+      <defs>
+        <radialGradient id="petdr" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a"/><stop offset="65%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#6d28d9"/></radialGradient>
+      </defs>
+      <circle cx="60" cy="60" r="55" fill="url(#petdr)" stroke="#facc15" stroke-width="3.5"/>
+      <path d="M22,60 L8,34 L34,48 Z M98,60 L112,34 L86,48 Z" fill="#fde047" stroke="#b45309" stroke-width="1.8"/>
+      <ellipse cx="60" cy="70" rx="32" ry="26" fill="#38bdf8" stroke="#1d4ed8" stroke-width="2.5"/>
+      <path d="M36,56 C36,38 84,38 84,56 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="1.8"/>
+      <path d="M44,44 L54,53 M60,42 L70,53" stroke="#ffe4e6" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M42,38 L32,16 L50,34 M78,38 L88,16 L70,34" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+      <circle cx="48" cy="66" r="4.5" fill="#fef08a"/><circle cx="48" cy="66" r="2.2" fill="#dc2626"/>
+      <circle cx="72" cy="66" r="4.5" fill="#fef08a"/><circle cx="72" cy="66" r="2.2" fill="#dc2626"/>
+      <path d="M52,78 Q60,84 68,78" stroke="#1e3a8a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+  if (lv >= 6) {
+    return `<svg width="135" height="135" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="54" fill="#fef3c7" stroke="#f59e0b" stroke-width="3.5"/>
+      <path d="M28,44 L22,16 L46,34 Z M92,44 L98,16 L74,34 Z" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+      <ellipse cx="60" cy="68" rx="30" ry="25" fill="#fb923c" stroke="#c2410c" stroke-width="2.2"/>
+      <ellipse cx="60" cy="74" rx="22" ry="15" fill="#fff7ed"/>
+      <circle cx="60" cy="36" r="9" fill="#ea580c" stroke="#9a3412" stroke-width="1.5"/>
+      <circle cx="57" cy="33" r="2.5" fill="#fff"/>
+      <circle cx="48" cy="64" r="3.8" fill="#1c1917"/><circle cx="72" cy="64" r="3.8" fill="#1c1917"/>
+      <ellipse cx="60" cy="71" rx="3.5" ry="2.2" fill="#1c1917"/>
+      <path d="M52,77 Q60,83 68,77" stroke="#9a3412" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+  return `<svg width="135" height="135" viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="54" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3.5"/>
+    <ellipse cx="32" cy="56" rx="9" ry="16" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+    <ellipse cx="88" cy="56" rx="9" ry="16" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+    <ellipse cx="60" cy="68" rx="30" ry="24" fill="#ffffff" stroke="#94a3b8" stroke-width="2.2"/>
+    <path d="M36,52 C38,38 82,38 84,52 Z" fill="#f43f5e" stroke="#be123c" stroke-width="1.8"/>
+    <circle cx="48" cy="66" r="3.8" fill="#1e293b"/><circle cx="72" cy="66" r="3.8" fill="#1e293b"/>
+    <ellipse cx="60" cy="72" rx="3.5" ry="2.2" fill="#1e293b"/>
+    <path d="M52,78 Q60,84 68,78" stroke="#64748b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function renderSlotSymbolArt(idx) {
+  const syms = new Array(
+    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="3"/><text x="40" y="56" text-anchor="middle" font-size="48" font-weight="900" fill="#dc2626" stroke="#facc15" stroke-width="2">7</text></svg>`,
+    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="3"/><path d="M16,56 L22,26 L40,42 L58,26 L64,56 Z" fill="#facc15" stroke="#a16207" stroke-width="2.5"/></svg>`,
+    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#fff1f2" stroke="#e11d48" stroke-width="3"/><ellipse cx="40" cy="48" rx="22" ry="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><path d="M18,44 C18,30 62,30 62,44 Z" fill="#f43f5e"/></svg>`,
+    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="3"/><rect x="20" y="34" width="40" height="22" rx="4" fill="#1e293b"/><circle cx="32" cy="34" r="6" fill="#f97316"/><circle cx="48" cy="34" r="6" fill="#f97316"/></svg>`,
+    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="3"/><path d="M40,18 L47,33 L63,35 L51,46 L54,62 L40,54 L26,62 L29,46 L17,35 L33,33 Z" fill="#4ade80" stroke="#15803d" stroke-width="2"/></svg>`
+  );
+  return syms[idx % syms.length];
 }
 
 function renderCounterProps() {
-  const shoyuBox = document.getElementById("prop-shoyu");
-  const teaBox = document.getElementById("prop-tea");
-  if (shoyuBox) {
-    shoyuBox.innerHTML = makeCanvasArt(126, 60, (ctx) => {
-      ctx.fillStyle = "rgba(0,0,0,0.25)";
-      ctx.beginPath(); ctx.ellipse(63, 45, 52, 12, 0, 0, Math.PI * 2); ctx.fill();
-      const dish = ctx.createRadialGradient(63, 35, 8, 63, 38, 54);
-      dish.addColorStop(0, "#ffffff"); dish.addColorStop(0.75, "#f1f5f9"); dish.addColorStop(1, "#94a3b8");
-      ctx.fillStyle = dish;
-      ctx.beginPath(); ctx.ellipse(63, 38, 52, 16, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5; ctx.stroke();
-      const soy = ctx.createRadialGradient(58, 37, 4, 63, 38, 34);
-      soy.addColorStop(0, "#991b1b"); soy.addColorStop(1, "#1f0505");
-      ctx.fillStyle = soy;
-      ctx.beginPath(); ctx.ellipse(63, 38, 34, 9, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.5)";
-      ctx.beginPath(); ctx.ellipse(49, 36, 9, 2.2, -0.1, 0, Math.PI * 2); ctx.fill();
-    });
+  const shoyu = document.getElementById("prop-shoyu");
+  const tea = document.getElementById("prop-tea");
+  if (shoyu) {
+    shoyu.innerHTML = `<svg width="46" height="64" viewBox="0 0 50 70">
+      <path d="M14,22 L36,22 L40,62 C40,66 10,66 10,62 Z" fill="#451a03" stroke="#1c1917" stroke-width="2"/>
+      <rect x="17" y="10" width="16" height="12" rx="2" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+      <rect x="16" y="34" width="18" height="16" rx="2" fill="#fef3c7"/>
+      <text x="25" y="45" text-anchor="middle" font-size="9" font-weight="bold" fill="#78350f">醤油</text>
+    </svg>`;
   }
-  if (teaBox) {
-    teaBox.innerHTML = makeCanvasArt(100, 122, (ctx) => {
-      ctx.fillStyle = "rgba(0,0,0,0.28)";
-      ctx.beginPath(); ctx.ellipse(50, 110, 38, 10, 0, 0, Math.PI * 2); ctx.fill();
-      const cup = ctx.createLinearGradient(14, 0, 86, 0);
-      cup.addColorStop(0, "#cbd5e1"); cup.addColorStop(0.3, "#ffffff"); cup.addColorStop(0.75, "#f8fafc"); cup.addColorStop(1, "#94a3b8");
-      ctx.fillStyle = cup;
-      ctx.beginPath(); ctx.moveTo(16, 26); ctx.lineTo(20, 98); ctx.quadraticCurveTo(50, 114, 80, 98); ctx.lineTo(84, 26); ctx.fill();
-      ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(50, 26, 34, 11, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.ellipse(50, 26, 32, 10, 0, 0, Math.PI * 2); ctx.fill();
-      const tea = ctx.createRadialGradient(48, 28, 4, 50, 28, 27);
-      tea.addColorStop(0, "#a3e635"); tea.addColorStop(0.6, "#65a30d"); tea.addColorStop(1, "#3f6212");
-      ctx.fillStyle = tea;
-      ctx.beginPath(); ctx.ellipse(50, 28, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.5)";
-      ctx.beginPath(); ctx.ellipse(42, 26, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
-    });
+  if (tea) {
+    tea.innerHTML = `<svg width="52" height="64" viewBox="0 0 56 70">
+      <rect x="12" y="18" width="32" height="46" rx="5" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+      <ellipse cx="28" cy="22" rx="13" ry="4" fill="#65a30d"/>
+      <text x="28" y="46" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">寿司</text>
+    </svg>`;
   }
-}
-
-function drawOneNigiri(ctx, ox, oy, kind) {
-  ctx.save();
-  ctx.translate(ox, oy);
-
-  if (kind === "kappa" || kind === "tekka" || kind === "natto") {
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath(); ctx.roundRect(14, 10, 52, 28, 7); ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.arc(40, 12, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = kind === "kappa" ? "#22c55e" : (kind === "tekka" ? "#dc2626" : "#b45309");
-    ctx.beginPath(); ctx.arc(40, 12, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-    return;
-  }
-
-  if (["ikura", "uni", "negitoro", "kanimiso", "corn", "yukke"].includes(kind)) {
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath(); ctx.roundRect(12, 11, 56, 27, 6); ctx.fill();
-    const colors = { ikura: "#ea580c", uni: "#f59e0b", negitoro: "#fb7185", kanimiso: "#78350f", corn: "#facc15", yukke: "#dc2626" };
-    const topC = colors[kind] || "#ea580c";
-    for (let ix = 20; ix <= 58; ix += 9) {
-      ctx.fillStyle = topC; ctx.beginPath(); ctx.arc(ix, 11, 4.8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fef9c3"; ctx.beginPath(); ctx.arc(ix - 1.5, 9.5, 1.4, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-    return;
-  }
-
-  const shari = ctx.createLinearGradient(0, 16, 0, 38);
-  shari.addColorStop(0, "#ffffff"); shari.addColorStop(1, "#cbd5e1");
-  ctx.fillStyle = shari;
-  ctx.beginPath(); ctx.roundRect(12, 18, 56, 20, 9); ctx.fill();
-  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1; ctx.stroke();
-
-  if (["ika", "engawa", "hotate", "tai", "nodoguro"].includes(kind)) {
-    const g = ctx.createLinearGradient(6, 4, 74, 24);
-    g.addColorStop(0, "#ffffff"); g.addColorStop(0.6, kind === "tai" ? "#ffe4e6" : "#f8fafc"); g.addColorStop(1, "#cbd5e1");
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(4, 24); ctx.bezierCurveTo(10, 4, 70, 4, 76, 24); ctx.quadraticCurveTo(40, 28, 4, 24); ctx.fill();
-    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2; ctx.stroke();
-    if (kind === "nodoguro") {
-      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(18, 12); ctx.lineTo(60, 16); ctx.stroke();
-    }
-  } else if (["maguro", "ootoro", "tyuutoro", "katsuo", "kalbi"].includes(kind)) {
-    const g = ctx.createLinearGradient(6, 4, 74, 24);
-    if (kind === "ootoro") { g.addColorStop(0, "#ffe4e6"); g.addColorStop(0.5, "#fda4af"); g.addColorStop(1, "#e11d48"); }
-    else if (kind === "kalbi") { g.addColorStop(0, "#9a3412"); g.addColorStop(0.5, "#7c2d12"); g.addColorStop(1, "#451a03"); }
-    else { g.addColorStop(0, "#f43f5e"); g.addColorStop(0.5, "#dc2626"); g.addColorStop(1, "#7f1d1d"); }
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(4, 24); ctx.bezierCurveTo(10, 4, 70, 4, 76, 24); ctx.quadraticCurveTo(40, 28, 4, 24); ctx.fill();
-    if (kind === "ootoro" || kind === "tyuutoro") {
-      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(20, 9); ctx.lineTo(28, 22); ctx.moveTo(36, 8); ctx.lineTo(44, 22); ctx.moveTo(52, 9); ctx.lineTo(58, 22); ctx.stroke();
-    }
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
-    ctx.beginPath(); ctx.ellipse(28, 9, 13, 2.2, 0, 0, Math.PI * 2); ctx.fill();
-  } else if (["salmon", "aburi", "hamachi", "salmon_avo"].includes(kind)) {
-    const g = ctx.createLinearGradient(6, 4, 74, 24);
-    if (kind === "hamachi") { g.addColorStop(0, "#fef2f2"); g.addColorStop(0.5, "#fecdd3"); g.addColorStop(1, "#fb7185"); }
-    else { g.addColorStop(0, "#fed7aa"); g.addColorStop(0.5, "#f97316"); g.addColorStop(1, "#9a3412"); }
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(4, 24); ctx.bezierCurveTo(10, 4, 70, 4, 76, 24); ctx.quadraticCurveTo(40, 28, 4, 24); ctx.fill();
-    if (kind === "salmon_avo") {
-      ctx.fillStyle = "#65a30d"; ctx.beginPath(); ctx.ellipse(40, 12, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    if (kind === "aburi") {
-      ctx.strokeStyle = "#451a03"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(16, 12); ctx.lineTo(28, 19); ctx.lineTo(40, 11); ctx.lineTo(52, 19); ctx.stroke();
-    }
-  } else if (["tamago", "anago", "unagi", "menegi"].includes(kind)) {
-    ctx.fillStyle = kind === "tamago" ? "#facc15" : (kind === "menegi" ? "#16a34a" : "#78350f");
-    ctx.beginPath(); ctx.roundRect(8, 7, 64, 15, 5); ctx.fill();
-    ctx.fillStyle = "#0f172a"; ctx.fillRect(33, 6, 14, 32);
-  } else {
-    ctx.fillStyle = kind === "kani" ? "#ef4444" : "#fb923c";
-    ctx.beginPath(); ctx.moveTo(6, 24); ctx.quadraticCurveTo(38, 4, 68, 10); ctx.lineTo(78, 3); ctx.lineTo(74, 21); ctx.fill();
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(22, 11); ctx.lineTo(22, 22); ctx.moveTo(36, 9); ctx.lineTo(36, 22); ctx.moveTo(50, 9); ctx.lineTo(50, 22); ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function renderSushiPlateArt(kind, plateTier = 0) {
-  const rimColors = new Array("#eab308", "#16a34a", "#dc2626", "#2563eb", "#ca8a04");
-  const rim = rimColors[plateTier % rimColors.length];
-  return makeCanvasArt(190, 108, (ctx) => {
-    ctx.fillStyle = "rgba(0,0,0,0.24)";
-    ctx.beginPath(); ctx.ellipse(95, 86, 82, 20, 0, 0, Math.PI * 2); ctx.fill();
-    const pGrad = ctx.createRadialGradient(95, 76, 15, 95, 80, 82);
-    pGrad.addColorStop(0, "#ffffff"); pGrad.addColorStop(0.75, "#f8fafc"); pGrad.addColorStop(1, "#cbd5e1");
-    ctx.fillStyle = pGrad;
-    ctx.beginPath(); ctx.ellipse(95, 80, 82, 22, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = rim; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(95, 79, 74, 18, 0, 0, Math.PI * 2); ctx.stroke();
-    drawOneNigiri(ctx, 68, 30, kind);
-    drawOneNigiri(ctx, 44, 46, kind);
-  });
-}
-function renderFighterArt(fid) {
-  return makeCanvasArt(88, 88, (ctx) => {
-    const bg = ctx.createRadialGradient(44, 44, 6, 44, 44, 42);
-    if (fid === "f_dragon") { bg.addColorStop(0, "#38bdf8"); bg.addColorStop(0.6, "#312e81"); bg.addColorStop(1, "#0f172a"); }
-    else if (fid === "f_otoro") { bg.addColorStop(0, "#fda4af"); bg.addColorStop(0.6, "#991b1b"); bg.addColorStop(1, "#450a0a"); }
-    else if (fid === "f_salmon") { bg.addColorStop(0, "#fed7aa"); bg.addColorStop(0.6, "#c2410c"); bg.addColorStop(1, "#431407"); }
-    else { bg.addColorStop(0, "#93c5fd"); bg.addColorStop(0.6, "#1e40af"); bg.addColorStop(1, "#172554"); }
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(44, 44, 40, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = fid === "f_dragon" ? "#facc15" : "#f59e0b"; ctx.lineWidth = 3; ctx.stroke();
-
-    if (fid === "f_otoro") {
-      ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 5; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(14, 72); ctx.lineTo(74, 14); ctx.stroke();
-      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(22, 54); ctx.lineTo(34, 66); ctx.stroke();
-    } else if (fid === "f_dragon") {
-      ctx.fillStyle = "#facc15";
-      ctx.beginPath(); ctx.moveTo(22, 48); ctx.lineTo(4, 24); ctx.lineTo(14, 58); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(66, 48); ctx.lineTo(84, 24); ctx.lineTo(74, 58); ctx.fill();
-    } else if (fid === "f_salmon") {
-      ctx.fillStyle = "#ef4444";
-      for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(20 + i * 9, 22 + (i % 2) * 5, 7, 0, Math.PI * 2); ctx.fill(); }
-    }
-
-    ctx.fillStyle = fid === "f_dragon" ? "#0284c7" : (fid === "f_otoro" ? "#be123c" : "#ffffff");
-    ctx.beginPath(); ctx.moveTo(22, 82); ctx.quadraticCurveTo(44, 62, 66, 82); ctx.fill();
-    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2; ctx.stroke();
-
-    const skin = ctx.createLinearGradient(0, 26, 0, 62);
-    skin.addColorStop(0, "#ffedd5"); skin.addColorStop(1, "#fed7aa");
-    ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(44, 46, 18, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#7c2d12"; ctx.lineWidth = 1.5; ctx.stroke();
-
-    ctx.fillStyle = fid === "f_dragon" ? "#38bdf8" : (fid === "f_salmon" ? "#ea580c" : "#1e293b");
-    ctx.beginPath();
-    ctx.moveTo(24, 42); ctx.lineTo(28, 22); ctx.lineTo(38, 30); ctx.lineTo(44, 18);
-    ctx.lineTo(52, 30); ctx.lineTo(60, 22); ctx.lineTo(64, 42); ctx.fill();
-    ctx.fillStyle = "#dc2626"; ctx.fillRect(26, 33, 36, 6);
-    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(44, 36, 3, 0, Math.PI * 2); ctx.fill();
-
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath(); ctx.ellipse(37, 46, 3.2, 4.2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(51, 46, 3.2, 4.2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.arc(36, 44.5, 1.4, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(50, 44.5, 1.4, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#991b1b"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(44, 53, 4.5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-  });
-}
-
-function renderPetArt(lv) {
-  return makeCanvasArt(170, 140, (ctx) => {
-    ctx.fillStyle = "rgba(0,0,0,0.18)";
-    ctx.beginPath(); ctx.ellipse(85, 126, 48, 9, 0, 0, Math.PI * 2); ctx.fill();
-    if (lv >= 15) {
-      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(85, 32, 22, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "#facc15";
-      ctx.beginPath(); ctx.moveTo(42, 78); ctx.lineTo(10, 44); ctx.lineTo(30, 92); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(128, 78); ctx.lineTo(160, 44); ctx.lineTo(140, 92); ctx.fill();
-      const bodyG = ctx.createRadialGradient(85, 72, 8, 85, 78, 42);
-      bodyG.addColorStop(0, "#7dd3fc"); bodyG.addColorStop(1, "#0284c7");
-      ctx.fillStyle = bodyG; ctx.beginPath(); ctx.arc(85, 78, 38, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#0369a1"; ctx.lineWidth = 2.5; ctx.stroke();
-    } else if (lv >= 6) {
-      ctx.fillStyle = "#fb923c";
-      ctx.beginPath(); ctx.ellipse(122, 92, 22, 12, -0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(52, 52); ctx.lineTo(40, 18); ctx.lineTo(72, 42); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(118, 52); ctx.lineTo(130, 18); ctx.lineTo(98, 42); ctx.fill();
-      const foxG = ctx.createRadialGradient(85, 72, 8, 85, 78, 40);
-      foxG.addColorStop(0, "#fed7aa"); foxG.addColorStop(1, "#ea580c");
-      ctx.fillStyle = foxG; ctx.beginPath(); ctx.arc(85, 78, 36, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillStyle = "#d97706";
-      ctx.beginPath(); ctx.ellipse(46, 74, 13, 24, 0.3, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(124, 74, 13, 24, -0.3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(48, 46, 74, 68, 34); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#f43f5e";
-      ctx.beginPath(); ctx.moveTo(60, 46); ctx.quadraticCurveTo(85, 28, 110, 46); ctx.fill();
-    }
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath(); ctx.arc(71, 76, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(99, 76, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.arc(69, 74, 2.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(97, 74, 2.2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#7c2d12"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.arc(85, 86, 6, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-  });
-}
-
-function renderSlotSymbolArt(symIdx) {
-  return makeCanvasArt(84, 96, (ctx) => {
-    if (symIdx === 0) {
-      const g = ctx.createLinearGradient(15, 10, 70, 86);
-      g.addColorStop(0, "#f87171"); g.addColorStop(0.5, "#dc2626"); g.addColorStop(1, "#7f1d1d");
-      ctx.fillStyle = g; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(16, 16); ctx.lineTo(70, 16); ctx.lineTo(42, 84); ctx.lineTo(24, 84); ctx.lineTo(48, 30); ctx.lineTo(16, 30); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-    } else if (symIdx === 1) {
-      ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(14, 74); ctx.lineTo(14, 30); ctx.lineTo(30, 50); ctx.lineTo(42, 22); ctx.lineTo(54, 50); ctx.lineTo(70, 30); ctx.lineTo(70, 74); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(42, 58, 5, 0, Math.PI * 2); ctx.fill();
-    } else if (symIdx === 2) {
-      drawOneNigiri(ctx, 2, 26, "ootoro");
-    } else if (symIdx === 3) {
-      drawOneNigiri(ctx, 2, 26, "ebi");
-    } else {
-      drawOneNigiri(ctx, 2, 26, "ikura");
-    }
-  });
 }
