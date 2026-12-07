@@ -7,9 +7,19 @@ function updateAdminButtonVisibility() {
   const box = document.getElementById("admin-corner");
   if (!box) return;
   const q = new URLSearchParams(window.location.search);
-  const isUrlOwner = q.get("owner") === "1";
-  const isStrictRole = adminRole === "god" || adminRole === "sub" || adminRole === "mini";
-  if (isUrlOwner || isStrictRole) {
+  if (q.get("owner") === "1") {
+    localStorage.setItem("sushida3_god_verified", "true");
+  }
+  const isGod = localStorage.getItem("sushida3_god_verified") === "true" || adminRole === "god";
+  const meCloud = (cloudCache.users || {})[saveData.uid];
+  const cloudRole = meCloud ? (meCloud.role || "none") : "none";
+
+  if (!isGod) {
+    adminRole = (cloudRole === "sub" || cloudRole === "mini") ? cloudRole : "none";
+    localStorage.removeItem("sushida3_is_owner_device");
+  }
+
+  if (isGod || adminRole === "sub" || adminRole === "mini") {
     box.style.display = "flex";
     const label = adminRole === "sub" ? "🛡️ 副管理者パネル" : (adminRole === "mini" ? "🔰 ミニ管理者パネル" : "👑 管理者モード");
     box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>" + label + "</button>";
@@ -141,7 +151,7 @@ async function execAdminAction(act) {
   }
   if (act === "subpass") {
     openModal("🛡️ 副管理者パスワード発行・変更",
-      "<p style='font-size:0.85rem;margin-bottom:8px;'>副管理者に教えるパスワードを設定します（監視・12種妨害・FEVER・競り・配布などが可能）。</p>" +
+      "<p style='font-size:0.85rem;margin-bottom:8px;'>副管理者に教えるパスワードを設定します。</p>" +
       "<div style='display:flex;gap:8px;'><input id='new-sub-pass' type='text' class='name-input' placeholder='副管理者用PASS(4文字以上)'>" +
       "<button class='w-btn w-blue' onclick='adminChangeRolePass(\"sub\",\"new-sub-pass\")'>設定する</button></div>"
     );
@@ -149,7 +159,7 @@ async function execAdminAction(act) {
   }
   if (act === "minipass") {
     openModal("🔰 ミニ管理者パスワード発行・変更",
-      "<p style='font-size:0.85rem;margin-bottom:8px;'>ミニ管理者に教えるパスワードを設定します（画面監視・ミニ妨害4種・バナー変更のみ可能）。</p>" +
+      "<p style='font-size:0.85rem;margin-bottom:8px;'>ミニ管理者に教えるパスワードを設定します。</p>" +
       "<div style='display:flex;gap:8px;'><input id='new-mini-pass' type='text' class='name-input' placeholder='ミニ管理者用PASS(4文字以上)'>" +
       "<button class='w-btn w-green' onclick='adminChangeRolePass(\"mini\",\"new-mini-pass\")'>設定する</button></div>"
     );
@@ -192,7 +202,6 @@ async function execAdminAction(act) {
   if (act === "minitroll") { renderTrollPanel(true); return; }
   if (act === "users") { renderUserManagePanel(); return; }
 }
-
 async function renderLiveMonitor() {
   openModal("👁️ リアルタイム画面ライブ監視モニター", "<p>全プレイヤーのプレイ画面をライブ受信中...</p>");
   async function refreshMonitor() {
@@ -310,7 +319,6 @@ function openUserControlPad(uid) {
     "<button class='w-btn w-gray' onclick='renderUserManagePanel()'>← プレイヤー一覧へ戻る</button>";
   openModal("⚙️ プレイヤー任命・ステータス操作盤", html);
 }
-
 async function adminQuickMod(uid, action, val) {
   let pinVal = "";
   if (action === "pin_input") {
@@ -339,7 +347,7 @@ async function setupInitialGodPass() {
   if (np.length < 4) { alert("4文字以上のパスワードにしてください。"); return; }
   const h = await sha256(np);
   cloudCache.adminHash = h; localStorage.setItem("sushida3_local_admin_hash", h);
-  adminRole = "god"; localStorage.setItem(OWNER_KEY, "true"); updateAdminButtonVisibility();
+  adminRole = "god"; localStorage.setItem("sushida3_god_verified", "true"); updateAdminButtonVisibility();
   await pushCloud((db) => { db.adminHash = h; });
   SFX.win(); alert("最高権力者パスワードを登録しました！"); openAdminHub();
 }
@@ -350,12 +358,13 @@ async function checkAdminPass() {
   const localHash = localStorage.getItem("sushida3_local_admin_hash");
   if ((cloudCache.adminHash && h === cloudCache.adminHash) || (localHash && h === localHash)) {
     adminRole = "god";
+    localStorage.setItem("sushida3_god_verified", "true");
   } else if (cloudCache.subAdminHash && h === cloudCache.subAdminHash) {
     adminRole = "sub";
   } else if (cloudCache.miniAdminHash && h === cloudCache.miniAdminHash) {
     adminRole = "mini";
   } else { SFX.miss(); alert("パスワードが違います！"); return; }
-  localStorage.setItem(OWNER_KEY, "true"); updateAdminButtonVisibility();
+  updateAdminButtonVisibility();
   SFX.win(); checkSchoolTimeLock(); openAdminHub();
 }
 
@@ -396,24 +405,5 @@ async function adminSetLock(mode) { await pushCloud((db) => { db.schoolLockMode 
 async function adminUpdateBanner() { const txt = document.getElementById("adm-banner-txt").value; await pushCloud((db) => { db.banner = txt; }); document.getElementById("top-banner").textContent = txt; alert("バナーを更新しました！"); openAdminHub(); }
 async function adminGiftAll() { const val = prompt("全員配布金額:", "50000"); if (val === null || isNaN(Number(val))) return; const add = Number(val); await pushCloud((db) => { Object.values(db.users || {}).forEach(u => { u.money = Number(u.money || 0) + add; u.adminEditedAt = Date.now(); }); }); saveData.money += add; persist(false); SFX.win(); alert("全員に配布しました！"); }
 async function adminTaxAll() { if (!confirm("全プレイヤーの所持金を半分（税金徴収）にしますか？")) return; await pushCloud((db) => { Object.values(db.users || {}).forEach(u => { u.money = Math.floor(Number(u.money || 0) * 0.5); u.adminEditedAt = Date.now(); }); }); SFX.win(); alert("全員の所持金を50%徴収しました！"); }
-async function adminDeleteUser(uid) {
-  if (!confirm("完全削除しますか？")) return;
-  await pushCloud((db) => {
-    delete db.users[uid];
-    db.ranking = (db.ranking || new Array()).filter(r => r.uid !== uid);
-  });
-  SFX.miss();
-  renderUserManagePanel();
-}
-
-async function adminToggleBan(uid) {
-  await pushCloud((db) => {
-    db.banned = db.banned || new Array();
-    if (db.banned.includes(uid)) {
-      db.banned = db.banned.filter(x => x !== uid);
-    } else {
-      db.banned.push(uid);
-    }
-  });
-  renderUserManagePanel();
-}
+async function adminDeleteUser(uid) { if (!confirm("完全削除しますか？")) return; await pushCloud((db) => { delete db.users[uid]; db.ranking = (db.ranking || new Array()).filter(r => r.uid !== uid); }); SFX.miss(); renderUserManagePanel(); }
+async function adminToggleBan(uid) { await pushCloud((db) => { db.banned = db.banned || new Array(); if (db.banned.includes(uid)) db.banned = db.banned.filter(x => x !== uid); else db.banned.push(uid); }); renderUserManagePanel(); }
