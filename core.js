@@ -102,13 +102,16 @@ function applyIncomingCloudEffects() {
 
 async function pullCloud() {
   try {
-    const res = await fetch(CLOUD_URL); if (!res.ok) return;
-    const data = await res.json(); cloudCache = Object.assign(cloudCache, data);
+    const res = await fetch(CLOUD_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    cloudCache = Object.assign(cloudCache, data);
     if (cloudCache.banner) document.getElementById("top-banner").textContent = cloudCache.banner;
     const st = document.getElementById("cloud-status");
-    if (st) { st.textContent = "クラウド同期済"; st.style.color = "#16a34a"; }
+    if (st) { st.textContent = "リアルタイム同期中"; st.style.color = "#16a34a"; }
     if ((cloudCache.banned || new Array()).includes(saveData.uid)) {
-      document.body.innerHTML = "<div style='padding:40px;text-align:center;'><h1>アクセス制限</h1><p>管理者により利用停止されています。</p></div>"; return;
+      document.body.innerHTML = "<div style='padding:40px;text-align:center;'><h1>アクセス制限</h1><p>管理者により利用停止されています。</p></div>";
+      return;
     }
     applyIncomingCloudEffects();
     if (typeof updateAdminButtonVisibility === "function") updateAdminButtonVisibility();
@@ -118,10 +121,17 @@ async function pullCloud() {
 
 async function pushCloud(fn) {
   try {
-    const res = await fetch(CLOUD_URL); const latest = res.ok ? await res.json() : cloudCache;
-    cloudCache = Object.assign(cloudCache, latest); fn(cloudCache);
-    await fetch(CLOUD_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cloudCache) });
-    updateAllUI(); checkSchoolTimeLock();
+    const res = await fetch(CLOUD_URL + "?t=" + Date.now(), { cache: "no-store" });
+    const latest = res.ok ? await res.json() : cloudCache;
+    cloudCache = Object.assign(cloudCache, latest);
+    fn(cloudCache);
+    await fetch(CLOUD_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cloudCache)
+    });
+    updateAllUI();
+    checkSchoolTimeLock();
   } catch (e) {}
 }
 let soundOn = true, bgmOn = false, bgmTimer = null, bgmStep = 0;
