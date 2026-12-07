@@ -1,196 +1,161 @@
-function renderSushiPlateArt(type, tier = 0) {
-  const plates = new Array(
-    { base: "#f8fafc", rim: "#94a3b8", inner: "#e2e8f0", glow: "" },
-    { base: "#dcfce7", rim: "#16a34a", inner: "#86efac", glow: "" },
-    { base: "#fee2e2", rim: "#dc2626", inner: "#fca5a5", glow: "" },
-    { base: "#f1f5f9", rim: "#475569", inner: "#cbd5e1", glow: "drop-shadow(0 0 6px rgba(148,163,184,0.8))" },
-    { base: "#fef9c3", rim: "#ca8a04", inner: "#fde047", glow: "drop-shadow(0 0 10px rgba(250,204,21,0.9))" }
+function renderSushiPlateArt(type, plateTier = 0) {
+  const palettes = new Array(
+    { rim: "#f8fafc", inner: "#e2e8f0", stroke: "#94a3b8", glow: "none" },
+    { rim: "#22c55e", inner: "#dcfce7", stroke: "#15803d", glow: "none" },
+    { rim: "#ef4444", inner: "#fee2e2", stroke: "#b91c1c", glow: "none" },
+    { rim: "#cbd5e1", inner: "#f8fafc", stroke: "#475569", glow: "drop-shadow(0 0 6px rgba(148,163,184,0.8))" },
+    { rim: "#facc15", inner: "#fef9c3", stroke: "#b45309", glow: "drop-shadow(0 0 10px rgba(250,204,21,0.95))" }
   );
-  const pl = plates[Math.min(4, Math.max(0, tier))];
-  const uid = "g_" + Math.random().toString(36).slice(2, 7);
+  const pl = palettes[plateTier] || palettes[0];
+  const uid = "g_" + Math.random().toString(36).slice(2, 6);
 
-  let sushiSvg = "";
-  const shari = `<ellipse cx="75" cy="64" rx="34" ry="15" fill="url(#shari_${uid})" stroke="#cbd5e1" stroke-width="1.2"/>
-    <path d="M52,62 Q65,58 78,62 M60,67 Q75,64 90,67 M48,66 Q58,64 65,67" stroke="#e2e8f0" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+  const defs =
+    "<defs>" +
+    "<radialGradient id='" + uid + "_shari' cx='40%' cy='35%' r='65%'><stop offset='0%' stop-color='#ffffff'/><stop offset='100%' stop-color='#e2e8f0'/></radialGradient>" +
+    "<linearGradient id='" + uid + "_maguro' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#ef4444'/><stop offset='50%' stop-color='#dc2626'/><stop offset='100%' stop-color='#991b1b'/></linearGradient>" +
+    "<linearGradient id='" + uid + "_otoro' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#fda4af'/><stop offset='50%' stop-color='#fb7185'/><stop offset='100%' stop-color='#f43f5e'/></linearGradient>" +
+    "<linearGradient id='" + uid + "_salmon' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#fdba74'/><stop offset='50%' stop-color='#fb923c'/><stop offset='100%' stop-color='#ea580c'/></linearGradient>" +
+    "<linearGradient id='" + uid + "_gold' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#fef08a'/><stop offset='50%' stop-color='#facc15'/><stop offset='100%' stop-color='#ca8a04'/></linearGradient>" +
+    "</defs>";
 
-  if (type === "maguro" || type === "tyuutoro" || type === "ootoro" || type === "katsuo") {
-    const c1 = type === "ootoro" ? "#fda4af" : (type === "tyuutoro" ? "#fb7185" : (type === "katsuo" ? "#991b1b" : "#e11d48"));
-    const c2 = type === "ootoro" ? "#fecdd3" : (type === "tyuutoro" ? "#f43f5e" : (type === "katsuo" ? "#7f1d1d" : "#9f1239"));
-    const sashi = (type === "ootoro" || type === "tyuutoro")
-      ? `<path d="M46,48 L62,56 M58,44 L76,55 M72,43 L90,54 M86,45 L102,54" stroke="#fff1f2" stroke-width="${type === "ootoro" ? 3.2 : 1.8}" stroke-linecap="round" opacity="0.85"/>`
-      : `<path d="M52,47 Q75,44 98,47" stroke="#fda4af" stroke-width="1.5" fill="none" opacity="0.6"/>`;
-    sushiSvg = `${shari}
-      <defs><linearGradient id="neta_${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
-      <path d="M36,54 C36,38 114,38 114,54 C114,61 95,62 75,62 C55,62 36,61 36,54 Z" fill="url(#neta_${uid})" stroke="#881337" stroke-width="1.2"/>
-      ${sashi}
-      <ellipse cx="66" cy="44" rx="18" ry="3.5" fill="#fff" opacity="0.45"/>`;
+  const plate =
+    "<ellipse cx='70' cy='76' rx='62' ry='18' fill='rgba(0,0,0,0.35)'/>" +
+    "<ellipse cx='70' cy='72' rx='60' ry='17' fill='" + pl.rim + "' stroke='" + pl.stroke + "' stroke-width='2.5'/>" +
+    "<ellipse cx='70' cy='70' rx='46' ry='11' fill='" + pl.inner + "' stroke='" + pl.stroke + "' stroke-width='1'/>";
+
+  const shari =
+    "<rect x='38' y='48' width='64' height='22' rx='11' fill='url(#" + uid + "_shari)' stroke='#cbd5e1' stroke-width='1.5'/>" +
+    "<circle cx='50' cy='58' r='2' fill='#cbd5e1' opacity='0.6'/><circle cx='65' cy='61' r='2' fill='#cbd5e1' opacity='0.6'/><circle cx='82' cy='57' r='2' fill='#cbd5e1' opacity='0.6'/>";
+
+  const gunkan =
+    "<rect x='38' y='40' width='64' height='30' rx='8' fill='#1e293b' stroke='#0f172a' stroke-width='2'/>" +
+    "<line x1='38' y1='55' x2='102' y2='55' stroke='#334155' stroke-width='1.5'/>";
+
+  let neta = "";
+  if (type === "tamago") {
+    neta = shari + "<rect x='32' y='34' width='76' height='18' rx='6' fill='url(#" + uid + "_gold)' stroke='#d97706' stroke-width='1.5'/>" +
+      "<rect x='63' y='33' width='14' height='37' rx='2' fill='#1e293b'/>";
+  } else if (type === "ika") {
+    neta = shari + "<path d='M32 46 Q70 28 108 46 Q104 54 70 50 Q36 54 32 46 Z' fill='#f8fafc' stroke='#cbd5e1' stroke-width='1.5'/>" +
+      "<path d='M48 41 L92 41 M54 45 L86 45' stroke='#94a3b8' stroke-width='1.2'/>";
+  } else if (type === "kappa" || type === "natto" || type === "tekka") {
+    const core = type === "kappa" ? "#22c55e" : (type === "natto" ? "#b45309" : "#dc2626");
+    neta = "<g transform='translate(28,36)'><circle cx='22' cy='22' r='18' fill='#1e293b'/><circle cx='22' cy='22' r='14' fill='#fff'/><circle cx='22' cy='22' r='6' fill='" + core + "'/></g>" +
+      "<g transform='translate(68,36)'><circle cx='22' cy='22' r='18' fill='#1e293b'/><circle cx='22' cy='22' r='14' fill='#fff'/><circle cx='22' cy='22' r='6' fill='" + core + "'/></g>";
+  } else if (type === "corn") {
+    neta = gunkan + "<ellipse cx='70' cy='40' rx='29' ry='9' fill='#fef08a'/>" +
+      "<circle cx='54' cy='39' r='4' fill='#facc15'/><circle cx='65' cy='37' r='4' fill='#eab308'/><circle cx='77' cy='38' r='4' fill='#facc15'/><circle cx='87' cy='40' r='4' fill='#eab308'/>";
+  } else if (type === "maguro" || type === "tyuutoro" || type === "ootoro" || type === "katsuo") {
+    const fill = type === "ootoro" ? "url(#" + uid + "_otoro)" : (type === "tyuutoro" ? "#f43f5e" : "url(#" + uid + "_maguro)");
+    neta = shari + "<path d='M30 48 Q70 24 110 48 Q106 56 70 52 Q34 56 30 48 Z' fill='" + fill + "' stroke='#881337' stroke-width='1.5'/>" +
+      "<path d='M44 43 L60 36 M62 45 L78 36 M80 45 L94 38' stroke='#ffe4e6' stroke-width='2.2' stroke-linecap='round' opacity='0.85'/>";
   } else if (type === "salmon" || type === "aburi" || type === "salmon_avo") {
-    sushiSvg = `${shari}
-      <defs><linearGradient id="sal_${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fb923c"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs>
-      <path d="M36,54 C36,38 114,38 114,54 C114,61 95,62 75,62 C55,62 36,61 36,54 Z" fill="url(#sal_${uid})" stroke="#9a3412" stroke-width="1.2"/>
-      <path d="M48,46 L64,57 M62,43 L80,57 M76,43 L94,56 M90,45 L105,55" stroke="#ffedd5" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
-      ${type === "aburi" ? `<path d="M44,46 Q60,51 75,45 Q90,51 106,46" stroke="#431407" stroke-width="3.2" fill="none" opacity="0.75"/>` : ""}
-      ${type === "salmon_avo" ? `<ellipse cx="75" cy="43" rx="22" ry="6" fill="#84cc16" stroke="#3f6212" stroke-width="1.2"/><ellipse cx="75" cy="42" rx="14" ry="3" fill="#fef08a"/>` : ""}
-      <ellipse cx="65" cy="43" rx="16" ry="3" fill="#fff" opacity="0.45"/>`;
-  } else if (type === "tamago") {
-    sushiSvg = `${shari}
-      <rect x="40" y="38" width="70" height="20" rx="5" fill="#facc15" stroke="#ca8a04" stroke-width="1.4"/>
-      <rect x="43" y="40" width="64" height="6" rx="2" fill="#fef08a" opacity="0.8"/>
-      <rect x="68" y="37" width="14" height="34" rx="2" fill="#1e293b"/>`;
-  } else if (type === "ikura" || type === "uni" || type === "corn" || type === "kanimiso" || type === "negitoro" || type === "yukke") {
-    const topCol = type === "ikura" ? "#ea580c" : (type === "uni" ? "#f59e0b" : (type === "corn" ? "#fde047" : (type === "kanimiso" ? "#65a30d" : "#f43f5e")));
-    let grains = "";
-    for (let i = 0; i < 16; i++) {
-      const gx = 50 + (i % 6) * 9 + (i % 2) * 3;
-      const gy = 38 + Math.floor(i / 6) * 5;
-      grains += `<circle cx="${gx}" cy="${gy}" r="4.8" fill="${topCol}" stroke="#7c2d12" stroke-width="0.7"/><circle cx="${gx - 1.5}" cy="${gy - 1.5}" r="1.5" fill="#fff" opacity="0.8"/>`;
-    }
-    sushiSvg = `<path d="M44,42 L106,42 L102,70 C102,75 48,75 48,70 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
-      <ellipse cx="75" cy="42" rx="31" ry="9" fill="${topCol}"/>
-      ${grains}`;
-  } else if (type === "ebi" || type === "amaebi" || type === "kani") {
-    const col = type === "amaebi" ? "#fb7185" : (type === "kani" ? "#ef4444" : "#f97316");
-    sushiSvg = `${shari}
-      <path d="M36,53 C42,38 98,38 106,52 C100,59 44,59 36,53 Z" fill="${col}" stroke="#9a3412" stroke-width="1.2"/>
-      <path d="M52,43 L56,55 M66,42 L70,56 M80,43 L84,55" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
-      <path d="M104,50 L122,40 L118,52 L124,60 L104,54 Z" fill="#dc2626"/>
-      <ellipse cx="65" cy="43" rx="16" ry="3" fill="#fff" opacity="0.45"/>`;
-  } else {
-    const bodyCol = (type === "unagi" || type === "anago") ? "#78350f" : (type === "kappa" || type === "menegi" ? "#16a34a" : "#f8fafc");
-    sushiSvg = `${shari}
-      <path d="M38,53 C38,38 112,38 112,53 C112,60 38,60 38,53 Z" fill="${bodyCol}" stroke="#64748b" stroke-width="1.2"/>
-      <ellipse cx="68" cy="44" rx="18" ry="3.5" fill="#fff" opacity="0.5"/>`;
+    neta = shari + "<path d='M30 48 Q70 24 110 48 Q106 56 70 52 Q34 56 30 48 Z' fill='url(#" + uid + "_salmon)' stroke='#c2410c' stroke-width='1.5'/>" +
+      "<path d='M45 43 L60 36 M64 44 L79 36 M82 44 L95 38' stroke='#ffedd5' stroke-width='2.2' stroke-linecap='round'/>" +
+      (type === "salmon_avo" ? "<ellipse cx='70' cy='34' rx='16' ry='5' fill='#84cc16' stroke='#3f6212' stroke-width='1'/>" : "") +
+      (type === "aburi" ? "<path d='M40 38 Q70 30 100 38' stroke='#431407' stroke-width='3' stroke-dasharray='6 4'/>" : "");
   }
-
-  return `<svg width="150" height="96" viewBox="0 0 150 96" style="${pl.glow}">
-    <defs>
-      <radialGradient id="shari_${uid}" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e2e8f0"/></radialGradient>
-    </defs>
-    <ellipse cx="75" cy="74" rx="68" ry="18" fill="${pl.rim}"/>
-    <ellipse cx="75" cy="70" rx="66" ry="16" fill="${pl.base}" stroke="${pl.rim}" stroke-width="2"/>
-    <ellipse cx="75" cy="70" rx="52" ry="11" fill="none" stroke="${pl.inner}" stroke-width="1.5"/>
-    ${sushiSvg}
-  </svg>`;
+  return "<svg viewBox='0 0 140 96' width='140' height='96' style='filter:" + pl.glow + ";'>" + defs + plate + (neta || renderSushiNetaPart2(type, uid, shari, gunkan)) + "</svg>";
+}
+function renderSushiNetaPart2(type, uid, shari, gunkan) {
+  if (type === "ebi" || type === "amaebi") {
+    const isGod = type === "amaebi";
+    return (isGod ? "<circle cx='70' cy='45' r='42' fill='none' stroke='#facc15' stroke-width='2' stroke-dasharray='5 4'/>" : "") +
+      shari + "<path d='M32 48 Q68 25 104 46 L116 36 L112 52 L118 58 L100 50 Z' fill='" + (isGod ? "#fb7185" : "#f97316") + "' stroke='#9a3412' stroke-width='1.5'/>" +
+      "<path d='M48 39 L52 47 M64 37 L68 46 M80 38 L84 47' stroke='#fff' stroke-width='2.5'/>" +
+      (isGod ? "<circle cx='70' cy='24' r='5' fill='#fef08a'/>" : "");
+  } else if (type === "hamachi" || type === "engawa" || type === "tai" || type === "nodoguro") {
+    const col = type === "nodoguro" ? "#fda4af" : (type === "tai" ? "#fecdd3" : (type === "engawa" ? "#f1f5f9" : "#fed7aa"));
+    return shari + "<path d='M30 48 Q70 25 110 48 Q105 55 70 51 Q35 55 30 48 Z' fill='" + col + "' stroke='#94a3b8' stroke-width='1.5'/>" +
+      "<path d='M46 42 L94 42' stroke='#ef4444' stroke-width='2' opacity='0.6'/>";
+  } else if (type === "ikura") {
+    return gunkan + "<ellipse cx='70' cy='40' rx='30' ry='10' fill='#ea580c'/>" +
+      "<circle cx='50' cy='39' r='5' fill='#f97316'/><circle cx='48' cy='37' r='1.5' fill='#fff'/>" +
+      "<circle cx='61' cy='37' r='5' fill='#ea580c'/><circle cx='59' cy='35' r='1.5' fill='#fff'/>" +
+      "<circle cx='72' cy='38' r='5' fill='#f97316'/><circle cx='70' cy='36' r='1.5' fill='#fff'/>" +
+      "<circle cx='83' cy='37' r='5' fill='#ea580c'/><circle cx='81' cy='35' r='1.5' fill='#fff'/>" +
+      "<circle cx='91' cy='40' r='5' fill='#f97316'/><circle cx='89' cy='38' r='1.5' fill='#fff'/>";
+  } else if (type === "uni") {
+    return gunkan + "<ellipse cx='70' cy='38' rx='29' ry='12' fill='url(#" + uid + "_gold)' stroke='#b45309' stroke-width='1.5'/>" +
+      "<path d='M46 38 Q58 30 70 38 Q82 30 94 38' stroke='#d97706' stroke-width='2' fill='none'/>" +
+      "<circle cx='58' cy='35' r='1.5' fill='#92400e'/><circle cx='70' cy='34' r='1.5' fill='#92400e'/><circle cx='82' cy='35' r='1.5' fill='#92400e'/>";
+  } else if (type === "kanimiso" || type === "yukke" || type === "negitoro") {
+    const c = type === "kanimiso" ? "#65a30d" : (type === "yukke" ? "#dc2626" : "#fb7185");
+    return gunkan + "<ellipse cx='70' cy='40' rx='29' ry='10' fill='" + c + "'/>" +
+      (type === "yukke" ? "<circle cx='70' cy='37' r='7' fill='#facc15' stroke='#ca8a04' stroke-width='1'/>" : "<circle cx='70' cy='37' r='5' fill='#22c55e'/>");
+  } else if (type === "unagi" || type === "anago") {
+    return shari + "<path d='M24 48 Q70 22 116 48 Q110 56 70 52 Q30 56 24 48 Z' fill='#78350f' stroke='#451a03' stroke-width='2'/>" +
+      "<path d='M42 40 L98 40 M50 45 L90 45' stroke='#f59e0b' stroke-width='2'/>";
+  } else if (type === "kani" || type === "hotate") {
+    return shari + "<ellipse cx='70' cy='42' rx='36' ry='12' fill='" + (type === "kani" ? "#fecdd3" : "#f8fafc") + "' stroke='#e11d48' stroke-width='1.5'/>";
+  } else if (type === "menegi") {
+    return shari + "<rect x='36' y='34' width='68' height='16' rx='6' fill='#4ade80' stroke='#15803d' stroke-width='1.5'/>" +
+      "<rect x='64' y='33' width='12' height='37' fill='#1e293b'/>";
+  }
+  return shari + "<ellipse cx='70' cy='43' rx='35' ry='11' fill='#fb7185'/>";
 }
 function renderFighterArt(id) {
   if (id === "f_dragon") {
-    return `<svg width="78" height="78" viewBox="0 0 100 100">
-      <defs>
-        <radialGradient id="urglow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a"/><stop offset="60%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#7e22ce"/></radialGradient>
-        <linearGradient id="drbody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient>
-      </defs>
-      <circle cx="50" cy="50" r="46" fill="url(#urglow)" stroke="#facc15" stroke-width="3"/>
-      <path d="M18,52 L6,30 L28,42 Z M82,52 L94,30 L72,42 Z" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>
-      <path d="M26,74 C22,42 36,22 50,22 C64,22 78,42 74,74 Z" fill="url(#drbody)" stroke="#1e3a8a" stroke-width="2"/>
-      <path d="M35,25 L26,8 L43,21 M65,25 L74,8 L57,21" fill="#fde047" stroke="#ca8a04" stroke-width="1.5"/>
-      <ellipse cx="50" cy="48" rx="18" ry="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
-      <path d="M33,46 C35,36 65,36 67,46 Z" fill="#f43f5e"/>
-      <circle cx="42" cy="34" r="3.8" fill="#fef08a"/><circle cx="42" cy="34" r="1.8" fill="#dc2626"/>
-      <circle cx="58" cy="34" r="3.8" fill="#fef08a"/><circle cx="58" cy="34" r="1.8" fill="#dc2626"/>
-      <path d="M16,82 L84,18" stroke="#fef08a" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
-    </svg>`;
+    return "<svg viewBox='0 0 80 80' width='68' height='68' style='filter:drop-shadow(0 0 8px rgba(250,204,21,0.9));'>" +
+      "<defs><linearGradient id='drg_g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#fef08a'/><stop offset='50%' stop-color='#a855f7'/><stop offset='100%' stop-color='#ef4444'/></linearGradient></defs>" +
+      "<circle cx='40' cy='40' r='36' fill='#1e1b4b' stroke='url(#drg_g)' stroke-width='3.5'/>" +
+      "<circle cx='40' cy='40' r='30' fill='none' stroke='#38bdf8' stroke-width='1.5' stroke-dasharray='4 3'/>" +
+      "<path d='M20 52 Q40 16 60 52 L50 62 L30 62 Z' fill='url(#drg_g)' stroke='#fff' stroke-width='1.5'/>" +
+      "<path d='M24 26 L16 14 L30 22 M56 26 L64 14 L50 22' fill='#facc15'/>" +
+      "<circle cx='33' cy='38' r='3.5' fill='#fff'/><circle cx='47' cy='38' r='3.5' fill='#fff'/>" +
+      "<circle cx='33' cy='38' r='1.8' fill='#dc2626'/><circle cx='47' cy='38' r='1.8' fill='#dc2626'/>" +
+      "<path d='M32 48 L40 53 L48 48' stroke='#fff' stroke-width='2' fill='none'/></svg>";
+  } else if (id === "f_otoro") {
+    return "<svg viewBox='0 0 80 80' width='68' height='68'>" +
+      "<circle cx='40' cy='40' r='36' fill='#7f1d1d' stroke='#fb7185' stroke-width='3'/>" +
+      "<path d='M22 46 Q40 24 58 46 Z' fill='#fda4af' stroke='#fff' stroke-width='1.5'/>" +
+      "<path d='M16 58 L64 22' stroke='#e2e8f0' stroke-width='4' stroke-linecap='round'/>" +
+      "<circle cx='34' cy='42' r='2.5' fill='#1c1917'/><circle cx='46' cy='42' r='2.5' fill='#1c1917'/></svg>";
+  } else if (id === "f_salmon") {
+    return "<svg viewBox='0 0 80 80' width='68' height='68'>" +
+      "<circle cx='40' cy='40' r='36' fill='#9a3412' stroke='#fb923c' stroke-width='3'/>" +
+      "<ellipse cx='40' cy='42' rx='22' ry='14' fill='#fb923c' stroke='#fff' stroke-width='1.5'/>" +
+      "<path d='M28 34 L34 48 M40 32 L46 48 M52 34 L56 46' stroke='#ffedd5' stroke-width='2.5'/></svg>";
   }
-  if (id === "f_otoro") {
-    return `<svg width="78" height="78" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="46" fill="#7f1d1d" stroke="#facc15" stroke-width="3"/>
-      <path d="M14,26 L30,44 L18,48 L34,68" stroke="#facc15" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      <path d="M86,26 L70,44 L82,48 L66,68" stroke="#facc15" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      <circle cx="50" cy="48" r="24" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/>
-      <path d="M26,40 L74,40 L66,22 L34,22 Z" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
-      <path d="M40,22 L50,10 L60,22 Z" fill="#facc15"/>
-      <rect x="26" y="37" width="48" height="6" fill="#fff"/>
-      <circle cx="42" cy="50" r="3" fill="#0f172a"/><circle cx="58" cy="50" r="3" fill="#0f172a"/>
-      <path d="M43,60 Q50,65 57,60" stroke="#9f1239" stroke-width="2.5" fill="none"/>
-    </svg>`;
-  }
-  if (id === "f_salmon") {
-    return `<svg width="78" height="78" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="46" fill="#9a3412" stroke="#fb923c" stroke-width="3"/>
-      <path d="M22,74 Q14,45 32,26 Q50,10 68,26 Q86,45 78,74 Z" fill="#f97316"/>
-      <circle cx="50" cy="52" r="22" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
-      <path d="M30,44 L70,44 L64,28 L36,28 Z" fill="#ea580c"/>
-      <path d="M38,28 L46,44 M50,28 L58,44" stroke="#fff" stroke-width="2.5"/>
-      <circle cx="43" cy="53" r="3" fill="#1c1917"/><circle cx="57" cy="53" r="3" fill="#1c1917"/>
-      <path d="M44,62 L56,62" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>`;
-  }
-  return `<svg width="78" height="78" viewBox="0 0 100 100">
-    <circle cx="50" cy="50" r="45" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
-    <circle cx="50" cy="52" r="24" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-    <rect x="26" y="34" width="48" height="8" rx="3" fill="#fff" stroke="#0284c7" stroke-width="1.5"/>
-    <circle cx="42" cy="52" r="3" fill="#1e293b"/><circle cx="58" cy="52" r="3" fill="#1e293b"/>
-    <path d="M44,61 Q50,66 56,61" stroke="#b45309" stroke-width="2.5" fill="none"/>
-  </svg>`;
+  return "<svg viewBox='0 0 80 80' width='68' height='68'>" +
+    "<circle cx='40' cy='40' r='36' fill='#f8fafc' stroke='#64748b' stroke-width='3'/>" +
+    "<rect x='22' y='34' width='36' height='18' rx='9' fill='#fff' stroke='#94a3b8' stroke-width='2'/>" +
+    "<rect x='20' y='28' width='40' height='10' rx='5' fill='#ef4444'/>" +
+    "<circle cx='34' cy='43' r='2.5' fill='#1e293b'/><circle cx='46' cy='43' r='2.5' fill='#1e293b'/></svg>";
 }
+
 function renderPetArt(lv) {
   if (lv >= 15) {
-    return `<svg width="135" height="135" viewBox="0 0 120 120">
-      <defs>
-        <radialGradient id="petdr" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a"/><stop offset="65%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#6d28d9"/></radialGradient>
-      </defs>
-      <circle cx="60" cy="60" r="55" fill="url(#petdr)" stroke="#facc15" stroke-width="3.5"/>
-      <path d="M22,60 L8,34 L34,48 Z M98,60 L112,34 L86,48 Z" fill="#fde047" stroke="#b45309" stroke-width="1.8"/>
-      <ellipse cx="60" cy="70" rx="32" ry="26" fill="#38bdf8" stroke="#1d4ed8" stroke-width="2.5"/>
-      <path d="M36,56 C36,38 84,38 84,56 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="1.8"/>
-      <path d="M44,44 L54,53 M60,42 L70,53" stroke="#ffe4e6" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M42,38 L32,16 L50,34 M78,38 L88,16 L70,34" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
-      <circle cx="48" cy="66" r="4.5" fill="#fef08a"/><circle cx="48" cy="66" r="2.2" fill="#dc2626"/>
-      <circle cx="72" cy="66" r="4.5" fill="#fef08a"/><circle cx="72" cy="66" r="2.2" fill="#dc2626"/>
-      <path d="M52,78 Q60,84 68,78" stroke="#1e3a8a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-    </svg>`;
+    return "<svg viewBox='0 0 120 120' width='115' height='115' style='filter:drop-shadow(0 0 12px rgba(168,85,247,0.85));'>" +
+      "<circle cx='60' cy='60' r='54' fill='#1e1b4b' stroke='#facc15' stroke-width='4'/>" +
+      "<path d='M30 78 Q60 22 90 78 L75 94 L45 94 Z' fill='#a855f7' stroke='#fef08a' stroke-width='2.5'/>" +
+      "<path d='M36 38 L24 18 L46 32 M84 38 L96 18 L74 32' fill='#facc15'/>" +
+      "<circle cx='48' cy='56' r='5' fill='#fff'/><circle cx='72' cy='56' r='5' fill='#fff'/>" +
+      "<circle cx='48' cy='56' r='2.5' fill='#ef4444'/><circle cx='72' cy='56' r='2.5' fill='#ef4444'/></svg>";
+  } else if (lv >= 6) {
+    return "<svg viewBox='0 0 120 120' width='115' height='115'>" +
+      "<circle cx='60' cy='60' r='54' fill='#fffbeb' stroke='#f59e0b' stroke-width='4'/>" +
+      "<path d='M34 46 L26 20 L50 38 M86 46 L94 20 L70 38' fill='#f97316'/>" +
+      "<ellipse cx='60' cy='66' rx='28' ry='22' fill='#fb923c' stroke='#c2410c' stroke-width='2'/>" +
+      "<circle cx='50' cy='62' r='4' fill='#1c1917'/><circle cx='70' cy='62' r='4' fill='#1c1917'/>" +
+      "<circle cx='60' cy='46' r='7' fill='#ea580c' stroke='#fff' stroke-width='1.5'/></svg>";
   }
-  if (lv >= 6) {
-    return `<svg width="135" height="135" viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r="54" fill="#fef3c7" stroke="#f59e0b" stroke-width="3.5"/>
-      <path d="M28,44 L22,16 L46,34 Z M92,44 L98,16 L74,34 Z" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
-      <ellipse cx="60" cy="68" rx="30" ry="25" fill="#fb923c" stroke="#c2410c" stroke-width="2.2"/>
-      <ellipse cx="60" cy="74" rx="22" ry="15" fill="#fff7ed"/>
-      <circle cx="60" cy="36" r="9" fill="#ea580c" stroke="#9a3412" stroke-width="1.5"/>
-      <circle cx="57" cy="33" r="2.5" fill="#fff"/>
-      <circle cx="48" cy="64" r="3.8" fill="#1c1917"/><circle cx="72" cy="64" r="3.8" fill="#1c1917"/>
-      <ellipse cx="60" cy="71" rx="3.5" ry="2.2" fill="#1c1917"/>
-      <path d="M52,77 Q60,83 68,77" stroke="#9a3412" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-    </svg>`;
-  }
-  return `<svg width="135" height="135" viewBox="0 0 120 120">
-    <circle cx="60" cy="60" r="54" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3.5"/>
-    <ellipse cx="32" cy="56" rx="9" ry="16" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
-    <ellipse cx="88" cy="56" rx="9" ry="16" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
-    <ellipse cx="60" cy="68" rx="30" ry="24" fill="#ffffff" stroke="#94a3b8" stroke-width="2.2"/>
-    <path d="M36,52 C38,38 82,38 84,52 Z" fill="#f43f5e" stroke="#be123c" stroke-width="1.8"/>
-    <circle cx="48" cy="66" r="3.8" fill="#1e293b"/><circle cx="72" cy="66" r="3.8" fill="#1e293b"/>
-    <ellipse cx="60" cy="72" rx="3.5" ry="2.2" fill="#1e293b"/>
-    <path d="M52,78 Q60,84 68,78" stroke="#64748b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-  </svg>`;
+  return "<svg viewBox='0 0 120 120' width='115' height='115'>" +
+    "<circle cx='60' cy='60' r='54' fill='#f0fdf4' stroke='#22c55e' stroke-width='4'/>" +
+    "<ellipse cx='36' cy='54' rx='10' ry='16' fill='#cbd5e1'/><ellipse cx='84' cy='54' rx='10' ry='16' fill='#cbd5e1'/>" +
+    "<rect x='34' y='44' width='52' height='36' rx='18' fill='#ffffff' stroke='#94a3b8' stroke-width='2.5'/>" +
+    "<path d='M36 44 Q60 32 84 44' fill='#ef4444'/>" +
+    "<circle cx='48' cy='62' r='4' fill='#1e293b'/><circle cx='72' cy='62' r='4' fill='#1e293b'/>" +
+    "<ellipse cx='60' cy='68' rx='4' ry='3' fill='#1e293b'/></svg>";
 }
 
 function renderSlotSymbolArt(idx) {
-  const syms = new Array(
-    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="3"/><text x="40" y="56" text-anchor="middle" font-size="48" font-weight="900" fill="#dc2626" stroke="#facc15" stroke-width="2">7</text></svg>`,
-    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="3"/><path d="M16,56 L22,26 L40,42 L58,26 L64,56 Z" fill="#facc15" stroke="#a16207" stroke-width="2.5"/></svg>`,
-    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#fff1f2" stroke="#e11d48" stroke-width="3"/><ellipse cx="40" cy="48" rx="22" ry="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><path d="M18,44 C18,30 62,30 62,44 Z" fill="#f43f5e"/></svg>`,
-    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="3"/><rect x="20" y="34" width="40" height="22" rx="4" fill="#1e293b"/><circle cx="32" cy="34" r="6" fill="#f97316"/><circle cx="48" cy="34" r="6" fill="#f97316"/></svg>`,
-    `<svg width="64" height="64" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="3"/><path d="M40,18 L47,33 L63,35 L51,46 L54,62 L40,54 L26,62 L29,46 L17,35 L33,33 Z" fill="#4ade80" stroke="#15803d" stroke-width="2"/></svg>`
+  const symbols = new Array(
+    "<svg viewBox='0 0 60 60' width='52' height='52'><text x='30' y='46' font-size='44' font-weight='900' text-anchor='middle' fill='#ef4444' stroke='#fef08a' stroke-width='2'>7</text></svg>",
+    "<svg viewBox='0 0 60 60' width='52' height='52'><path d='M10 44 L16 20 L30 32 L44 20 L50 44 Z' fill='#facc15' stroke='#b45309' stroke-width='2'/></svg>",
+    "<svg viewBox='0 0 60 60' width='52' height='52'><ellipse cx='30' cy='34' rx='22' ry='12' fill='#fb7185' stroke='#fff' stroke-width='2'/></svg>",
+    "<svg viewBox='0 0 60 60' width='52' height='52'><circle cx='30' cy='32' r='18' fill='#f97316' stroke='#fff' stroke-width='2'/></svg>",
+    "<svg viewBox='0 0 60 60' width='52' height='52'><rect x='14' y='20' width='32' height='20' rx='6' fill='#38bdf8' stroke='#fff' stroke-width='2'/></svg>"
   );
-  return syms[idx % syms.length];
-}
-
-function renderCounterProps() {
-  const shoyu = document.getElementById("prop-shoyu");
-  const tea = document.getElementById("prop-tea");
-  if (shoyu) {
-    shoyu.innerHTML = `<svg width="46" height="64" viewBox="0 0 50 70">
-      <path d="M14,22 L36,22 L40,62 C40,66 10,66 10,62 Z" fill="#451a03" stroke="#1c1917" stroke-width="2"/>
-      <rect x="17" y="10" width="16" height="12" rx="2" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
-      <rect x="16" y="34" width="18" height="16" rx="2" fill="#fef3c7"/>
-      <text x="25" y="45" text-anchor="middle" font-size="9" font-weight="bold" fill="#78350f">醤油</text>
-    </svg>`;
-  }
-  if (tea) {
-    tea.innerHTML = `<svg width="52" height="64" viewBox="0 0 56 70">
-      <rect x="12" y="18" width="32" height="46" rx="5" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
-      <ellipse cx="28" cy="22" rx="13" ry="4" fill="#65a30d"/>
-      <text x="28" y="46" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">寿司</text>
-    </svg>`;
-  }
+  return symbols[idx % symbols.length];
 }
