@@ -18,7 +18,7 @@ function checkSchoolTimeLock() {
   const mode = cloudCache.schoolLockMode || "auto";
   const ov = document.getElementById("lock-overlay");
   if (!ov) return;
-  const isOwner = adminRole !== "none" || localStorage.getItem("sushida3_is_owner_device") === "true" || new URLSearchParams(window.location.search).get("owner") === "1";
+  const isOwner = adminRole !== "none" || (cloudCache.godUid && cloudCache.godUid === saveData.uid) || new URLSearchParams(window.location.search).get("owner") === "1";
   if (mode === "force_off" || isOwner) { ov.style.display = "none"; return; }
   if (mode === "force_on") {
     document.getElementById("lock-title").textContent = "最高権力者により緊急ロック中です";
@@ -53,14 +53,14 @@ function applyIncomingCloudEffects() {
   const cloudUser = (cloudCache.users || {})[saveData.uid];
   if (cloudUser) {
     const newRole = cloudUser.role || "none";
-    const isLocalOwner = localStorage.getItem("sushida3_is_owner_device") === "true" && adminRole === "god";
-    if (!isLocalOwner && newRole !== adminRole) {
+    const amIGod = adminRole === "god" || (cloudCache.godUid && cloudCache.godUid === saveData.uid) || new URLSearchParams(window.location.search).get("owner") === "1";
+    if (!amIGod && newRole !== adminRole) {
+      const prevRole = adminRole;
       adminRole = newRole;
-      if (newRole === "none") {
-        localStorage.removeItem("sushida3_is_owner_device");
+      if (newRole === "none" && (prevRole === "sub" || prevRole === "mini")) {
         if (typeof closeModal === "function") closeModal();
         alert("⚠️ 最高権力者により管理者権限が解任されました。");
-      } else {
+      } else if (newRole === "sub" || newRole === "mini") {
         SFX.win();
         const rName = newRole === "sub" ? "🛡️ 副管理者" : "🔰 ミニ管理者";
         alert("🎉 最高権力者により『" + rName + "』に任命されました！右下のボタンからパネルを開けます！");
@@ -330,6 +330,7 @@ function updateAllUI() {
   document.getElementById("hdr-job").textContent = job.name + " Lv." + jLv;
   document.getElementById("hdr-rebirth").textContent = "転生 ★" + saveData.rebirth + " (" + (1 + saveData.rebirth * 0.5).toFixed(1) + "倍)";
 }
+
 const SUSHI_DEX = new Array(
   { id: "tamago", name: "厚焼き玉子", kana: "たまご", svg: "tamago", p: 100, plateTier: 0, tier: "easy" },
   { id: "ika", name: "やりいか", kana: "いか", svg: "ika", p: 100, plateTier: 0, tier: "easy" },
