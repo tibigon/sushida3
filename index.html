@@ -14,12 +14,12 @@
       <div class="lock-icon">🔒</div>
       <h1 id="lock-title">現在は授業時間中のためロックされています</h1>
       <p id="lock-desc">平日の授業時間帯（1〜6時間目）は自動的にプレイが制限されます。休み時間または放課後にお楽しみください。</p>
-      <button class="w-btn w-gold" onclick="openFeature('admin')">管理者解除メニュー</button>
+      <button class="w-btn w-gold" onclick="openAdminHub()">管理者解除メニュー</button>
     </div>
   </div>
 
   <div class="noren-bar">
-    <div class="top-banner" id="top-banner">スプシ打3 ULTRA！合言葉クラウド保存・寿司ネタ30種・リアルタイム妨害・完全同期実装</div>
+    <div class="top-banner" id="top-banner">スプシ打3 ULTRA！リアルタイム同期・寿司ネタ30種・虹色家宝ガチャ＆王座アリーナ実装</div>
   </div>
 
   <div class="wood-board">
@@ -78,7 +78,7 @@
       </div>
 
       <div class="btn-row">
-        <button class="w-btn w-purple" onclick="openFeature('gacha')">寿司ガチャ(全10弾)</button>
+        <button class="w-btn w-purple" onclick="openFeature('gacha')">🎰 虹色召喚ガチャ＆家宝図鑑</button>
         <button class="w-btn w-orange" onclick="openFeature('slot')">本格パチスロ</button>
         <button class="w-btn w-green" onclick="openFeature('derby')">寿司ダービー</button>
         <button class="w-btn w-gray" onclick="openFeature('titles')">称号図鑑</button>
@@ -95,10 +95,10 @@
             <div class="streak-bar-fill" id="streak-fill"></div>
           </div>
           <div class="streak-marks">
-            <span>1秒追加↑</span>
-            <span>1秒追加↑</span>
-            <span>2秒追加↑</span>
-            <span>3秒追加↑</span>
+            <span>+0.3秒↑</span>
+            <span>+0.3秒↑</span>
+            <span>+0.5秒↑</span>
+            <span>+0.8秒↑</span>
           </div>
         </div>
         <button class="w-btn w-gray" style="padding:5px 12px;" onclick="abortGame()">やめる</button>
@@ -148,12 +148,10 @@
 
   <div class="bottom-corner-bar">
     <div class="corner-left">
-      <button class="corner-btn cb-cyan" onclick="openFeature('pet')">ペット育成</button>
-      <button class="corner-btn cb-green" onclick="openFeature('stock')">イベント・株</button>
+      <button class="corner-btn cb-cyan" onclick="openFeature('pet')">🐾 ペット育成</button>
+      <button class="corner-btn cb-green" style="background:linear-gradient(135deg,#dc2626,#991b1b);" onclick="openFeature('arena')">⚔️ 寿司王座アリーナ</button>
     </div>
-    <div class="corner-right" id="admin-corner" style="display:none;">
-      <button class="corner-btn cb-gold" onclick="openFeature('admin')">最高権力者メニュー</button>
-    </div>
+    <div class="corner-right" id="admin-corner" style="display:none;"></div>
   </div>
 
   <div class="modal-bg" id="modal-box">
@@ -170,7 +168,8 @@
   <script src="menu.js"></script>
   <script src="admin.js"></script>
   <script src="live.js"></script>
+  <script src="raid.js"></script>
+  <script src="world.js"></script>
+  <script src="study.js"></script>
 </body>
 </html>
-
-
