@@ -6,14 +6,17 @@ async function sha256(text) {
 function updateAdminButtonVisibility() {
   const box = document.getElementById("admin-corner");
   if (!box) return;
-  const isUrlOwner = new URLSearchParams(window.location.search).get("owner") === "1";
-  if (isUrlOwner) localStorage.setItem(OWNER_KEY, "true");
-  const isOwnerDevice = localStorage.getItem(OWNER_KEY) === "true" || adminRole !== "none";
-  if (isOwnerDevice) {
+  const q = new URLSearchParams(window.location.search);
+  const isUrlAdmin = q.get("owner") === "1" || q.get("sub") === "1" || q.get("mini") === "1";
+  if (isUrlAdmin) localStorage.setItem(OWNER_KEY, "true");
+  const isAuthDevice = localStorage.getItem(OWNER_KEY) === "true" || adminRole !== "none";
+  if (isAuthDevice) {
     box.style.display = "flex";
-    box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>👑 最高権力者モード</button>";
+    const label = adminRole === "sub" ? "🛡️ 副管理者パネル" : (adminRole === "mini" ? "🔰 ミニ管理者パネル" : "👑 管理者モード");
+    box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>" + label + "</button>";
   } else {
     box.style.display = "none";
+    box.innerHTML = "";
   }
 }
 updateAdminButtonVisibility();
@@ -30,43 +33,73 @@ async function openAdminHub() {
     return;
   }
   if (adminRole === "none") {
-    openModal("最高権力者認証",
-      "<p style='margin-bottom:10px;'>パスワードを入力してください。</p>" +
-      "<div style='display:flex;gap:8px;'><input type='password' id='adm-pass-in' class='name-input' placeholder='パスワード'>" +
+    openModal("管理者認証（最高権力者 / 副管理者 / ミニ管理者）",
+      "<p style='margin-bottom:10px;'>割り当てられた管理者パスワードを入力してください。</p>" +
+      "<div style='display:flex;gap:8px;'><input type='password' id='adm-pass-in' class='name-input' placeholder='パスワード' onkeydown='if(event.key===\"Enter\")checkAdminPass()'>" +
       "<button class='w-btn w-gold' onclick='checkAdminPass()'>認証</button></div>"
     );
     return;
   }
-  const btns = new Array(
-    new Array("monitor", "👁️ ライブ画面監視", "w-blue"),
-    new Array("troll", "😈 12種リアルタイム妨害", "w-purple"),
-    new Array("voice", "📣 音声読み上げ神の声", "w-gold"),
-    new Array("br", "⚔️ 全員バトロワ強制開戦", "w-red"),
-    new Array("drop", "🎁 黄金宝箱(100万)投下", "w-amber"),
-    new Array("daruma", "🛑 だるまさんがころんだ", "w-red"),
-    new Array("auction", "🔨 ライブ初競り開催", "w-gold"),
-    new Array("event", "🎉 緊急FEVER(単価3倍)", "w-orange"),
-    new Array("users", "👤 プレイヤー個別操作盤", "w-green"),
-    new Array("money1m", "💰 自分に+100万円", "w-amber"),
-    new Array("money100m", "💎 自分に+1億円", "w-gold"),
-    new Array("rb1", "⭐ 転生+1", "w-purple"),
-    new Array("rbmax", "👑 転生MAX(★10)", "w-red"),
-    new Array("shop8", "🏪 店舗Lv.8解放", "w-green"),
-    new Array("ur", "🐉 URドラゴン召喚", "w-orange"),
-    new Array("petmax", "🦖 ペット最終進化", "w-blue"),
-    new Array("zukanmax", "🍣 全ネタ図鑑★10", "w-amber"),
-    new Array("gift", "🧧 全員にお年玉配布", "w-green"),
-    new Array("tax", "💸 全員所持金半減", "w-red"),
-    new Array("banner", "📰 全画面バナー変更", "w-blue"),
-    new Array("lock", "🔒 授業時間ロック設定", "w-gray"),
-    new Array("pass", "🔑 管理者PASS変更", "w-gold")
-  );
-  const gridHtml = "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;'>" +
+
+  let btns = new Array();
+  if (adminRole === "god") {
+    btns = new Array(
+      new Array("monitor", "👁️ ライブ画面監視", "w-blue"),
+      new Array("troll", "😈 12種リアルタイム妨害", "w-purple"),
+      new Array("voice", "📣 音声読み上げ神の声", "w-gold"),
+      new Array("br", "⚔️ 全員バトロワ強制開戦", "w-red"),
+      new Array("drop", "🎁 黄金宝箱(100万)投下", "w-amber"),
+      new Array("daruma", "🛑 だるまさんがころんだ", "w-red"),
+      new Array("auction", "🔨 ライブ初競り開催", "w-gold"),
+      new Array("event", "🎉 緊急FEVER(単価3倍)", "w-orange"),
+      new Array("users", "👤 プレイヤー個別操作盤", "w-green"),
+      new Array("money1m", "💰 自分に+100万円", "w-amber"),
+      new Array("money100m", "💎 自分に+1億円", "w-gold"),
+      new Array("rb1", "⭐ 転生+1", "w-purple"),
+      new Array("rbmax", "👑 転生MAX(★10)", "w-red"),
+      new Array("shop8", "🏪 店舗Lv.8解放", "w-green"),
+      new Array("ur", "🐉 URドラゴン召喚", "w-orange"),
+      new Array("petmax", "🦖 ペット最終進化", "w-blue"),
+      new Array("zukanmax", "🍣 全ネタ図鑑★10", "w-amber"),
+      new Array("gift", "🧧 全員にお年玉配布", "w-green"),
+      new Array("tax", "💸 全員所持金半減", "w-red"),
+      new Array("banner", "📰 全画面バナー変更", "w-blue"),
+      new Array("lock", "🔒 授業時間ロック設定", "w-gray"),
+      new Array("subpass", "🛡️ 副管理者PASS設定", "w-blue"),
+      new Array("minipass", "🔰 ミニ管理者PASS設定", "w-green"),
+      new Array("pass", "🔑 最高権力者PASS変更", "w-gold")
+    );
+  } else if (adminRole === "sub") {
+    btns = new Array(
+      new Array("monitor", "👁️ ライブ画面監視", "w-blue"),
+      new Array("troll", "😈 12種リアルタイム妨害", "w-purple"),
+      new Array("br", "⚔️ 全員バトロワ開戦", "w-red"),
+      new Array("drop", "🎁 黄金宝箱(100万)投下", "w-amber"),
+      new Array("daruma", "🛑 だるまさんがころんだ", "w-red"),
+      new Array("auction", "🔨 ライブ初競り開催", "w-gold"),
+      new Array("event", "🎉 緊急FEVER(単価3倍)", "w-orange"),
+      new Array("gift", "🧧 全員にお年玉配布", "w-green"),
+      new Array("banner", "📰 全画面バナー変更", "w-blue"),
+      new Array("money1m", "💰 自分に+100万円", "w-amber")
+    );
+  } else if (adminRole === "mini") {
+    btns = new Array(
+      new Array("monitor", "👁️ ライブ画面監視", "w-blue"),
+      new Array("minitroll", "😈 ミニ妨害(4種)", "w-purple"),
+      new Array("drop", "🎁 黄金宝箱投下", "w-amber"),
+      new Array("banner", "📰 バナー変更", "w-blue"),
+      new Array("money100k", "💰 自分に+10万円", "w-green")
+    );
+  }
+
+  const titleMap = { god: "👑 最高権力者ダッシュボード（全24機能）", sub: "🛡️ 副管理者ダッシュボード（10機能）", mini: "🔰 ミニ管理者ダッシュボード（5機能）" };
+  const gridHtml = "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;'>" +
     btns.map(b => "<button class='w-btn " + b[2] + "' style='padding:12px 10px;font-size:0.9rem;' onclick='execAdminAction(\"" + b[0] + "\")'>" + b[1] + "</button>").join("") +
     "</div>";
-  openModal("👑 最高権力者コントロールダッシュボード（全22機能）", gridHtml);
+  openModal(titleMap[adminRole] || "管理者パネル", gridHtml);
 }
 async function execAdminAction(act) {
+  if (act === "money100k") { saveData.money += 100000; SFX.win(); persist(true); alert("+10万円 獲得しました！"); return; }
   if (act === "money1m") { saveData.money += 1000000; SFX.win(); persist(true); alert("+100万円 獲得しました！"); return; }
   if (act === "money100m") { saveData.money += 100000000; SFX.win(); persist(true); alert("+1億円 獲得しました！"); return; }
   if (act === "rb1") { saveData.rebirth = Math.min(10, saveData.rebirth + 1); SFX.win(); persist(true); alert("転生+1 しました！"); return; }
@@ -101,15 +134,31 @@ async function execAdminAction(act) {
     return;
   }
   if (act === "pass") {
-    openModal("最高権力者パスワード変更",
+    openModal("👑 最高権力者パスワード変更",
       "<div style='display:flex;gap:8px;'><input id='new-god-pass' type='password' class='name-input' placeholder='新しいパスワード(4文字以上)'>" +
-      "<button class='w-btn w-gold' onclick='adminChangePass()'>保存</button></div>"
+      "<button class='w-btn w-gold' onclick='adminChangeRolePass(\"god\",\"new-god-pass\")'>保存</button></div>"
+    );
+    return;
+  }
+  if (act === "subpass") {
+    openModal("🛡️ 副管理者パスワード発行・変更",
+      "<p style='font-size:0.85rem;margin-bottom:8px;'>副管理者に教えるパスワードを設定します（監視・12種妨害・FEVER・競り・配布などが可能）。</p>" +
+      "<div style='display:flex;gap:8px;'><input id='new-sub-pass' type='text' class='name-input' placeholder='副管理者用PASS(4文字以上)'>" +
+      "<button class='w-btn w-blue' onclick='adminChangeRolePass(\"sub\",\"new-sub-pass\")'>設定する</button></div>"
+    );
+    return;
+  }
+  if (act === "minipass") {
+    openModal("🔰 ミニ管理者パスワード発行・変更",
+      "<p style='font-size:0.85rem;margin-bottom:8px;'>ミニ管理者に教えるパスワードを設定します（画面監視・ミニ妨害4種・バナー変更のみ可能）。</p>" +
+      "<div style='display:flex;gap:8px;'><input id='new-mini-pass' type='text' class='name-input' placeholder='ミニ管理者用PASS(4文字以上)'>" +
+      "<button class='w-btn w-green' onclick='adminChangeRolePass(\"mini\",\"new-mini-pass\")'>設定する</button></div>"
     );
     return;
   }
   if (act === "voice") {
-    openModal("📣 音声読み上げ・神の声（全員のスピーカーから喋り出す！）",
-      "<p style='margin-bottom:8px;'>今遊んでいる全員の画面に巨大テロップ＋PCの音声読み上げで強制割り込みさせます！</p>" +
+    openModal("📣 音声読み上げ・神の声",
+      "<p style='margin-bottom:8px;'>全員の画面に巨大テロップ＋PC音声読み上げで強制割り込みさせます！</p>" +
       "<input id='god-voice-in' class='name-input' style='width:100%;margin-bottom:10px;' placeholder='例：今から3分間、大トロ祭り開催！'>" +
       "<button class='w-btn w-gold' onclick='sendGodVoice()'>全員の画面に音声送信！</button>"
     );
@@ -117,7 +166,6 @@ async function execAdminAction(act) {
   }
   if (act === "event") {
     openModal("緊急サーバーイベント発動",
-      "<p style='margin-bottom:10px;'>全プレイヤーの画面に緊急イベントを発動します！</p>" +
       "<div style='display:flex;gap:8px;flex-wrap:wrap;'>" +
       "<button class='w-btn w-gold' onclick='triggerServerFever(60)'>黄金FEVER(60秒・単価3倍)</button>" +
       "<button class='w-btn w-red' onclick='triggerServerFever(180)'>超黄金FEVER(3分間・単価3倍)</button></div>"
@@ -141,7 +189,8 @@ async function execAdminAction(act) {
     return;
   }
   if (act === "monitor") { renderLiveMonitor(); return; }
-  if (act === "troll") { renderTrollPanel(); return; }
+  if (act === "troll") { renderTrollPanel(false); return; }
+  if (act === "minitroll") { renderTrollPanel(true); return; }
   if (act === "users") { renderUserManagePanel(); return; }
 }
 
@@ -165,14 +214,7 @@ async function renderLiveMonitor() {
       "<div style='display:flex;align-items:center;gap:12px;background:#292524;padding:8px;border-radius:8px;'>" +
       "<div>" + renderSushiPlateArt(v.svg || "maguro", v.plateTier || 1) + "</div>" +
       "<div style='flex:1;'><div style='font-size:1.1rem;font-weight:bold;'>" + (v.jp || "") + "</div>" +
-      "<div style='font-family:monospace;font-size:1.15rem;letter-spacing:1px;'><span style='color:#4ade80;'>" + (v.done || "") + "</span><span style='color:#fff;'>" + (v.left || "") + "</span></div></div></div>" +
-      "<div style='display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;'>" +
-      "<button class='w-btn w-gray' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + v.uid + "\",\"ink\")'>墨汁</button>" +
-      "<button class='w-btn w-purple' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + v.uid + "\",\"speed\")'>超加速</button>" +
-      "<button class='w-btn w-orange' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + v.uid + "\",\"mirror\")'>左右反転</button>" +
-      "<button class='w-btn w-red' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + v.uid + "\",\"upside\")'>上下逆</button>" +
-      "<button class='w-btn w-blue' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + v.uid + "\",\"blackout\")'>停電</button>" +
-      "<button class='w-btn w-green' style='padding:3px 7px;font-size:0.72rem;' onclick='adminSendTroll(\"" + v.uid + "\",\"fakeend\")'>偽会計</button></div></div>"
+      "<div style='font-family:monospace;font-size:1.15rem;letter-spacing:1px;'><span style='color:#4ade80;'>" + (v.done || "") + "</span><span style='color:#fff;'>" + (v.left || "") + "</span></div></div></div></div>"
     ).join("");
     const body = document.getElementById("modal-body");
     if (body) body.innerHTML = html;
@@ -181,32 +223,33 @@ async function renderLiveMonitor() {
   activeInterval = setInterval(refreshMonitor, 2000);
 }
 
-function renderTrollPanel() {
+function renderTrollPanel(isMini) {
   const users = Object.values(cloudCache.users || {});
-  const opts = "<option value='ALL'>★全員一斉送信（ALL）</option>" + users.map(u => "<option value='" + u.uid + "'>" + u.name + " (" + u.uid + ")</option>").join("");
-  const trolls = new Array(
+  const opts = (isMini ? "" : "<option value='ALL'>★全員一斉送信（ALL）</option>") + users.map(u => "<option value='" + u.uid + "'>" + u.name + " (" + u.uid + ")</option>").join("");
+  const allTrolls = new Array(
     new Array("ink", "墨汁かけ（画面真っ黒）", "w-gray"),
     new Array("speed", "レーン超加速（2.6倍速）", "w-purple"),
-    new Array("combo", "コンボ＆ゲージ破壊", "w-orange"),
-    new Array("wasabi", "激辛わさび爆弾（緑点滅＆揺れ）", "w-green"),
     new Array("mirror", "文字あべこべ（左右ミラー反転）", "w-blue"),
-    new Array("upside", "画面上下さかさま（180度回転）", "w-red"),
     new Array("fakeend", "偽お会計フェイント画面", "w-amber"),
+    new Array("combo", "コンボ＆ゲージ破壊", "w-orange"),
+    new Array("wasabi", "激辛わさび爆弾", "w-green"),
+    new Array("upside", "画面上下さかさま", "w-red"),
     new Array("blur", "巨大モザイクぼかし", "w-gray"),
-    new Array("blackout", "画面真っ暗停電（4秒間）", "w-purple"),
+    new Array("blackout", "画面真っ暗停電", "w-purple"),
     new Array("giant", "巨大寿司で文字隠し", "w-orange"),
     new Array("tax10", "スリ被害（スコア10%没収）", "w-red"),
     new Array("shuffle", "お寿司強制チェンジ", "w-blue")
   );
-  const btns = trolls.map(t => "<button class='w-btn " + t[2] + "' onclick='sendSelectedTroll(\"" + t[0] + "\")'>" + t[1] + "</button>").join("");
-  openModal("😈 12種類リアルタイム妨害コントロール",
+  const list = isMini ? allTrolls.slice(0, 4) : allTrolls;
+  const btns = list.map(t => "<button class='w-btn " + t[2] + "' onclick='sendSelectedTroll(\"" + t[0] + "\")'>" + t[1] + "</button>").join("");
+  openModal(isMini ? "🔰 ミニ妨害コントロール（4種）" : "😈 12種類リアルタイム妨害コントロール",
     "<div style='margin-bottom:10px;'>ターゲット選択: <select id='troll-target-sel' class='name-input' style='width:240px;'>" + opts + "</select></div>" +
     "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;'>" + btns + "</div>"
   );
 }
 function sendSelectedTroll(type) {
   const uid = document.getElementById("troll-target-sel").value;
-  adminSendTroll(uid, type);
+  if (uid) adminSendTroll(uid, type);
 }
 function renderUserManagePanel() {
   const userEntries = Object.values(cloudCache.users || {});
@@ -298,18 +341,29 @@ async function checkAdminPass() {
   const localHash = localStorage.getItem("sushida3_local_admin_hash");
   if ((cloudCache.adminHash && h === cloudCache.adminHash) || (localHash && h === localHash)) {
     adminRole = "god";
+  } else if (cloudCache.subAdminHash && h === cloudCache.subAdminHash) {
+    adminRole = "sub";
+  } else if (cloudCache.miniAdminHash && h === cloudCache.miniAdminHash) {
+    adminRole = "mini";
   } else { SFX.miss(); alert("パスワードが違います！"); return; }
   localStorage.setItem(OWNER_KEY, "true"); updateAdminButtonVisibility();
   SFX.win(); checkSchoolTimeLock(); openAdminHub();
 }
 
-async function adminChangePass() {
-  const np = document.getElementById("new-god-pass").value.trim();
+async function adminChangeRolePass(role, inputId) {
+  const np = document.getElementById(inputId).value.trim();
   if (np.length < 4) { alert("4文字以上のパスワードにしてください。"); return; }
   const h = await sha256(np);
-  cloudCache.adminHash = h; localStorage.setItem("sushida3_local_admin_hash", h);
-  await pushCloud((db) => { db.adminHash = h; });
-  SFX.win(); alert("新しいパスワードを保存しました！"); openAdminHub();
+  if (role === "god") { cloudCache.adminHash = h; localStorage.setItem("sushida3_local_admin_hash", h); }
+  await pushCloud((db) => {
+    if (role === "god") db.adminHash = h;
+    if (role === "sub") db.subAdminHash = h;
+    if (role === "mini") db.miniAdminHash = h;
+  });
+  SFX.win();
+  const label = role === "god" ? "最高権力者" : (role === "sub" ? "副管理者" : "ミニ管理者");
+  alert(label + "のパスワードを保存しました！");
+  openAdminHub();
 }
 
 async function adminSendTroll(uid, type) {
