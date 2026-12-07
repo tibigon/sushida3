@@ -52,7 +52,7 @@ async function openAdminHub() {
       new Array("daruma", "🛑 だるまさんがころんだ", "w-red"),
       new Array("auction", "🔨 ライブ初競り開催", "w-gold"),
       new Array("event", "🎉 緊急FEVER(単価3倍)", "w-orange"),
-      new Array("users", "👤 プレイヤー個別操作盤", "w-green"),
+      new Array("users", "👤 プレイヤー任命・操作盤", "w-green"),
       new Array("money1m", "💰 自分に+100万円", "w-amber"),
       new Array("money100m", "💎 自分に+1億円", "w-gold"),
       new Array("rb1", "⭐ 転生+1", "w-purple"),
@@ -255,22 +255,25 @@ function renderUserManagePanel() {
   const userEntries = Object.values(cloudCache.users || {});
   const userRows = userEntries.length ? userEntries.map(u => {
     const isBan = (cloudCache.banned || new Array()).includes(u.uid);
+    const rBadge = u.role === "sub" ? "<span style='color:#2563eb;font-weight:bold;'>[🛡️副管理者]</span> " : (u.role === "mini" ? "<span style='color:#16a34a;font-weight:bold;'>[🔰ミニ管理者]</span> " : "");
     return "<div class='list-card' style='flex-wrap:wrap;gap:8px;'>" +
-      "<div><strong>" + u.name + "</strong> <span style='font-size:0.75rem;color:#666;'>(" + u.uid + ")</span> " +
+      "<div>" + rBadge + "<strong>" + u.name + "</strong> <span style='font-size:0.75rem;color:#666;'>(" + u.uid + ")</span> " +
       (isBan ? "<span style='color:#dc2626;font-weight:bold;'>[BAN中]</span>" : "") +
       "<div style='font-size:0.83rem;margin-top:2px;'>所持金: <strong>" + Number(u.money || 0).toLocaleString() + "円</strong> / 転生: <strong>★" + (u.rebirth || 0) + "</strong> / 店舗: <strong>Lv." + (u.shopLv || 1) + "</strong> / <b style='color:#0369a1;'>合言葉: [" + (u.pin || "未設定") + "]</b></div></div>" +
       "<div style='display:flex;gap:5px;flex-wrap:wrap;'>" +
-      "<button class='w-btn w-blue' style='padding:6px 10px;font-size:0.8rem;' onclick='openUserControlPad(\"" + u.uid + "\")'>⚙️ ステータス操作</button>" +
+      "<button class='w-btn w-blue' style='padding:6px 10px;font-size:0.8rem;' onclick='openUserControlPad(\"" + u.uid + "\")'>👑 任命・操作盤</button>" +
       "<button class='w-btn w-amber' style='padding:6px 10px;font-size:0.8rem;' onclick='adminToggleBan(\"" + u.uid + "\")'>" + (isBan ? "解除" : "🚫 BAN") + "</button>" +
       "<button class='w-btn w-red' style='padding:6px 10px;font-size:0.8rem;' onclick='adminDeleteUser(\"" + u.uid + "\")'>🗑️ 削除</button>" +
       "</div></div>";
   }).join("") : "<p>登録ユーザーなし</p>";
-  openModal("👤 プレイヤー・合言葉管理", userRows);
+  openModal("👤 プレイヤー任命・ステータス管理", userRows);
 }
 
 function openUserControlPad(uid) {
   const u = (cloudCache.users || {})[uid];
   if (!u) return;
+  const curRole = u.role || "none";
+  const roleLabel = curRole === "sub" ? "🛡️ 副管理者" : (curRole === "mini" ? "🔰 ミニ管理者" : "一般プレイヤー");
   const rbBtns = new Array(0, 1, 2, 3, 5, 8, 10).map(n =>
     "<button class='w-btn " + ((u.rebirth || 0) === n ? "w-red" : "w-purple") + "' style='padding:6px 10px;' onclick='adminQuickMod(\"" + uid + "\",\"rb_exact\"," + n + ")'>★" + n + "</button>"
   ).join("");
@@ -280,8 +283,13 @@ function openUserControlPad(uid) {
 
   const html =
     "<div style='background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:10px;margin-bottom:12px;'>" +
-    "<div style='font-size:1.05rem;font-weight:bold;'>対象: " + u.name + " <span style='font-size:0.8rem;color:#666;'>(" + uid + ")</span></div>" +
+    "<div style='font-size:1.05rem;font-weight:bold;'>対象: " + u.name + " <span style='color:#7c3aed;'>[" + roleLabel + "]</span></div>" +
     "<div style='margin-top:4px;font-size:0.9rem;'>所持金: <strong style='color:#b91c1c;'>" + Number(u.money || 0).toLocaleString() + " 円</strong> | 転生: <strong>★" + (u.rebirth || 0) + "</strong> | 店舗: <strong>Lv." + (u.shopLv || 1) + "</strong> | 合言葉: <strong style='color:#0369a1;'>" + (u.pin || "未設定") + "</strong></div></div>" +
+    "<div style='font-weight:bold;margin-bottom:6px;'>👑 管理者権限の任命・解任（リアルタイム反映）</div>" +
+    "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" +
+    "<button class='w-btn " + (curRole === "sub" ? "w-red" : "w-blue") + "' onclick='adminQuickMod(\"" + uid + "\",\"role_set\",\"sub\")'>🛡️ 副管理者に任命</button>" +
+    "<button class='w-btn " + (curRole === "mini" ? "w-red" : "w-green") + "' onclick='adminQuickMod(\"" + uid + "\",\"role_set\",\"mini\")'>🔰 ミニ管理者に任命</button>" +
+    "<button class='w-btn w-gray' onclick='adminQuickMod(\"" + uid + "\",\"role_set\",\"none\")'>❌ 解任（一般人に戻す）</button></div>" +
     "<div style='font-weight:bold;margin-bottom:6px;'>💰 所持金ボタン操作</div>" +
     "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" +
     "<button class='w-btn w-green' onclick='adminQuickMod(\"" + uid + "\",\"money_add\",10000)'>+1万円</button>" +
@@ -300,7 +308,7 @@ function openUserControlPad(uid) {
     "<button class='w-btn w-blue' onclick='adminQuickMod(\"" + uid + "\",\"pin_input\",0)'>この合言葉に決定</button>" +
     "<button class='w-btn w-purple' onclick='adminQuickMod(\"" + uid + "\",\"pin_rand\",0)'>🎲 ランダム4桁発行</button></div>" +
     "<button class='w-btn w-gray' onclick='renderUserManagePanel()'>← プレイヤー一覧へ戻る</button>";
-  openModal("⚙️ プレイヤー個別ステータス操作盤", html);
+  openModal("⚙️ プレイヤー任命・ステータス操作盤", html);
 }
 
 async function adminQuickMod(uid, action, val) {
@@ -314,6 +322,7 @@ async function adminQuickMod(uid, action, val) {
   await pushCloud((db) => {
     const target = (db.users || {})[uid];
     if (!target) return;
+    if (action === "role_set") target.role = val;
     if (action === "money_add") target.money = Math.max(0, Number(target.money || 0) + val);
     if (action === "money_zero") target.money = 0;
     if (action === "rb_exact") target.rebirth = val;
@@ -387,5 +396,24 @@ async function adminSetLock(mode) { await pushCloud((db) => { db.schoolLockMode 
 async function adminUpdateBanner() { const txt = document.getElementById("adm-banner-txt").value; await pushCloud((db) => { db.banner = txt; }); document.getElementById("top-banner").textContent = txt; alert("バナーを更新しました！"); openAdminHub(); }
 async function adminGiftAll() { const val = prompt("全員配布金額:", "50000"); if (val === null || isNaN(Number(val))) return; const add = Number(val); await pushCloud((db) => { Object.values(db.users || {}).forEach(u => { u.money = Number(u.money || 0) + add; u.adminEditedAt = Date.now(); }); }); saveData.money += add; persist(false); SFX.win(); alert("全員に配布しました！"); }
 async function adminTaxAll() { if (!confirm("全プレイヤーの所持金を半分（税金徴収）にしますか？")) return; await pushCloud((db) => { Object.values(db.users || {}).forEach(u => { u.money = Math.floor(Number(u.money || 0) * 0.5); u.adminEditedAt = Date.now(); }); }); SFX.win(); alert("全員の所持金を50%徴収しました！"); }
-async function adminDeleteUser(uid) { if (!confirm("完全削除しますか？")) return; await pushCloud((db) => { delete db.users[uid]; db.ranking = (db.ranking || new Array()).filter(r => r.uid !== uid); }); SFX.miss(); renderUserManagePanel(); }
-async function adminToggleBan(uid) { await pushCloud((db) => { db.banned = db.banned || new Array(); if (db.banned.includes(uid)) db.banned = db.banned.filter(x => x !== uid); else db.banned.push(uid); }); renderUserManagePanel(); }
+async function adminDeleteUser(uid) {
+  if (!confirm("完全削除しますか？")) return;
+  await pushCloud((db) => {
+    delete db.users[uid];
+    db.ranking = (db.ranking || new Array()).filter(r => r.uid !== uid);
+  });
+  SFX.miss();
+  renderUserManagePanel();
+}
+
+async function adminToggleBan(uid) {
+  await pushCloud((db) => {
+    db.banned = db.banned || new Array();
+    if (db.banned.includes(uid)) {
+      db.banned = db.banned.filter(x => x !== uid);
+    } else {
+      db.banned.push(uid);
+    }
+  });
+  renderUserManagePanel();
+}
