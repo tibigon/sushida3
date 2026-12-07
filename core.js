@@ -109,13 +109,17 @@ function applyIncomingCloudEffects() {
 
 async function pullCloud() {
   try {
-    const res = await fetch(CLOUD_URL + "?t=" + Date.now(), { cache: "no-store" });
+    const res = await fetch(CLOUD_URL, { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
     cloudCache = Object.assign(cloudCache, data);
     if (cloudCache.banner) document.getElementById("top-banner").textContent = cloudCache.banner;
     const st = document.getElementById("cloud-status");
-    if (st) { st.textContent = "リアルタイム同期中"; st.style.color = "#16a34a"; }
+    if (st) {
+      const nowStr = new Date().toLocaleTimeString("ja-JP", { hour12: false });
+      st.textContent = "リアルタイム同期中 (" + nowStr + ")";
+      st.style.color = "#16a34a";
+    }
     if ((cloudCache.banned || new Array()).includes(saveData.uid)) {
       document.body.innerHTML = "<div style='padding:40px;text-align:center;'><h1>アクセス制限</h1><p>管理者により利用停止されています。</p></div>";
       return;
@@ -128,7 +132,7 @@ async function pullCloud() {
 
 async function pushCloud(fn) {
   try {
-    const res = await fetch(CLOUD_URL + "?t=" + Date.now(), { cache: "no-store" });
+    const res = await fetch(CLOUD_URL, { cache: "no-store" });
     const latest = res.ok ? await res.json() : cloudCache;
     cloudCache = Object.assign(cloudCache, latest);
     fn(cloudCache);
@@ -137,10 +141,12 @@ async function pushCloud(fn) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cloudCache)
     });
+    applyIncomingCloudEffects();
     updateAllUI();
     checkSchoolTimeLock();
   } catch (e) {}
 }
+setInterval(pullCloud, 1500);
 let soundOn = true, bgmOn = false, bgmTimer = null, bgmStep = 0;
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playTone(freq, type, dur, vol = 0.07) {
