@@ -51,17 +51,34 @@ setInterval(checkSchoolTimeLock, 1000);
 
 function applyIncomingCloudEffects() {
   const cloudUser = (cloudCache.users || {})[saveData.uid];
-  if (cloudUser && cloudUser.adminEditedAt && cloudUser.adminEditedAt !== saveData._lastAppliedEdit) {
-    saveData = Object.assign({}, saveData, cloudUser, { _lastAppliedEdit: cloudUser.adminEditedAt });
-    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
-    updateAllUI();
-    SFX.win();
-    if (typeof spawnParticles === "function") spawnParticles(new Array("#facc15", "#a855f7", "#38bdf8"), 45);
-    const notice = document.createElement("div");
-    notice.style.cssText = "position:fixed;top:14%;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border:4px solid #facc15;padding:16px 26px;border-radius:16px;font-weight:900;font-size:1.15rem;z-index:10005;box-shadow:0 12px 30px rgba(0,0,0,0.75);text-align:center;";
-    notice.innerHTML = "⚡ 最高権力者の神の介入！<br>所持金: " + Number(saveData.money).toLocaleString() + "円 / 転生★" + saveData.rebirth + " / 店舗Lv." + saveData.shopLv;
-    document.body.appendChild(notice);
-    setTimeout(() => notice.remove(), 5000);
+  if (cloudUser) {
+    const newRole = cloudUser.role || "none";
+    const isLocalOwner = localStorage.getItem("sushida3_is_owner_device") === "true" && adminRole === "god";
+    if (!isLocalOwner && newRole !== adminRole) {
+      adminRole = newRole;
+      if (newRole === "none") {
+        localStorage.removeItem("sushida3_is_owner_device");
+        if (typeof closeModal === "function") closeModal();
+        alert("⚠️ 最高権力者により管理者権限が解任されました。");
+      } else {
+        SFX.win();
+        const rName = newRole === "sub" ? "🛡️ 副管理者" : "🔰 ミニ管理者";
+        alert("🎉 最高権力者により『" + rName + "』に任命されました！右下のボタンからパネルを開けます！");
+      }
+      if (typeof updateAdminButtonVisibility === "function") updateAdminButtonVisibility();
+    }
+    if (cloudUser.adminEditedAt && cloudUser.adminEditedAt !== saveData._lastAppliedEdit) {
+      saveData = Object.assign({}, saveData, cloudUser, { _lastAppliedEdit: cloudUser.adminEditedAt });
+      localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+      updateAllUI();
+      SFX.win();
+      if (typeof spawnParticles === "function") spawnParticles(new Array("#facc15", "#a855f7", "#38bdf8"), 45);
+      const notice = document.createElement("div");
+      notice.style.cssText = "position:fixed;top:14%;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border:4px solid #facc15;padding:16px 26px;border-radius:16px;font-weight:900;font-size:1.15rem;z-index:10005;box-shadow:0 12px 30px rgba(0,0,0,0.75);text-align:center;";
+      notice.innerHTML = "⚡ 最高権力者の神の介入！<br>所持金: " + Number(saveData.money).toLocaleString() + "円 / 転生★" + saveData.rebirth + " / 店舗Lv." + saveData.shopLv;
+      document.body.appendChild(notice);
+      setTimeout(() => notice.remove(), 5000);
+    }
   }
   const gv = cloudCache.godVoice;
   if (gv && gv.id && gv.id !== trollState.lastVoiceId && (Date.now() - gv.time < 12000)) {
@@ -232,6 +249,7 @@ const defaultSave = {
   uid: "U_" + Math.random().toString(36).slice(2, 9).toUpperCase(),
   name: "ゲスト_" + Math.floor(1000 + Math.random() * 9000),
   pin: String(Math.floor(1000 + Math.random() * 9000)),
+  role: "none",
   money: 10000, shopLv: 1, job: "apprentice",
   jobExp: { apprentice: 0, fugu: 0, speed: 0, dragon: 0 },
   skills: { atkUp: 0, timeUp: 0, goldUp: 0 },
@@ -258,7 +276,7 @@ function persist(sync = false) {
         updateAllUI();
         return;
       }
-      db.users[saveData.uid] = Object.assign({}, saveData, { updatedAt: Date.now() });
+      db.users[saveData.uid] = Object.assign({}, saveData, { role: (remote && remote.role) ? remote.role : (saveData.role || "none"), updatedAt: Date.now() });
     });
   }
 }
