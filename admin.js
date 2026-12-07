@@ -4,18 +4,12 @@ async function sha256(text) {
 }
 
 function updateAdminButtonVisibility() {
-  const isUrlOwner = new URLSearchParams(window.location.search).get("owner") === "1" || new URLSearchParams(window.location.search).get("setup") === "owner";
-  if (isUrlOwner) localStorage.setItem(OWNER_KEY, "true");
-  const isOwnerDevice = localStorage.getItem(OWNER_KEY) === "true";
   const box = document.getElementById("admin-corner");
   if (!box) return;
-  if (adminRole !== "none" || isOwnerDevice || isUrlOwner) {
-    box.style.display = "flex";
-    box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>👑 最高権力者モード</button>";
-  } else {
-    box.style.display = "none";
-  }
+  box.style.display = "flex";
+  box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>👑 最高権力者モード</button>";
 }
+updateAdminButtonVisibility();
 
 async function openAdminHub() {
   await pullCloud();
@@ -39,9 +33,13 @@ async function openAdminHub() {
   const btns = new Array(
     new Array("monitor", "👁️ ライブ画面監視", "w-blue"),
     new Array("troll", "😈 12種リアルタイム妨害", "w-purple"),
-    new Array("voice", "📢 神の声テロップ", "w-gold"),
-    new Array("event", "🎉 緊急FEVER発動", "w-red"),
-    new Array("users", "👤 プレイヤー・合言葉管理", "w-green"),
+    new Array("voice", "📣 音声読み上げ神の声", "w-gold"),
+    new Array("br", "⚔️ 全員バトロワ強制開戦", "w-red"),
+    new Array("drop", "🎁 黄金宝箱(100万)投下", "w-amber"),
+    new Array("daruma", "🛑 だるまさんがころんだ", "w-red"),
+    new Array("auction", "🔨 ライブ初競り開催", "w-gold"),
+    new Array("event", "🎉 緊急FEVER(単価3倍)", "w-orange"),
+    new Array("users", "👤 プレイヤー個別操作盤", "w-green"),
     new Array("money1m", "💰 自分に+100万円", "w-amber"),
     new Array("money100m", "💎 自分に+1億円", "w-gold"),
     new Array("rb1", "⭐ 転生+1", "w-purple"),
@@ -50,16 +48,16 @@ async function openAdminHub() {
     new Array("ur", "🐉 URドラゴン召喚", "w-orange"),
     new Array("petmax", "🦖 ペット最終進化", "w-blue"),
     new Array("zukanmax", "🍣 全ネタ図鑑★10", "w-amber"),
-    new Array("gift", "🎁 全員にお年玉配布", "w-green"),
+    new Array("gift", "🧧 全員にお年玉配布", "w-green"),
     new Array("tax", "💸 全員所持金半減", "w-red"),
-    new Array("banner", "📣 全画面バナー変更", "w-blue"),
+    new Array("banner", "📰 全画面バナー変更", "w-blue"),
     new Array("lock", "🔒 授業時間ロック設定", "w-gray"),
     new Array("pass", "🔑 管理者PASS変更", "w-gold")
   );
   const gridHtml = "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;'>" +
     btns.map(b => "<button class='w-btn " + b[2] + "' style='padding:12px 10px;font-size:0.9rem;' onclick='execAdminAction(\"" + b[0] + "\")'>" + b[1] + "</button>").join("") +
     "</div>";
-  openModal("👑 最高権力者コントロールダッシュボード", gridHtml);
+  openModal("👑 最高権力者コントロールダッシュボード（全22機能）", gridHtml);
 }
 async function execAdminAction(act) {
   if (act === "money1m") { saveData.money += 1000000; SFX.win(); persist(true); alert("+100万円 獲得しました！"); return; }
@@ -103,10 +101,10 @@ async function execAdminAction(act) {
     return;
   }
   if (act === "voice") {
-    openModal("神の声（全員画面へ巨大割り込みテロップ）",
-      "<p style='margin-bottom:8px;'>今遊んでいる全員の画面ど真ん中に黄金テロップ＋ファンファーレを強制割り込みさせます！</p>" +
-      "<input id='god-voice-in' class='name-input' style='width:100%;margin-bottom:10px;' placeholder='例：今から3分間、大トロ祭り開催！！'>" +
-      "<button class='w-btn w-gold' onclick='sendGodVoice()'>全員の画面に割り込み送信！</button>"
+    openModal("📣 音声読み上げ・神の声（全員のスピーカーから喋り出す！）",
+      "<p style='margin-bottom:8px;'>今遊んでいる全員の画面に巨大テロップ＋PCの音声読み上げで強制割り込みさせます！</p>" +
+      "<input id='god-voice-in' class='name-input' style='width:100%;margin-bottom:10px;' placeholder='例：今から3分間、大トロ祭り開催！'>" +
+      "<button class='w-btn w-gold' onclick='sendGodVoice()'>全員の画面に音声送信！</button>"
     );
     return;
   }
@@ -117,6 +115,22 @@ async function execAdminAction(act) {
       "<button class='w-btn w-gold' onclick='triggerServerFever(60)'>黄金FEVER(60秒・単価3倍)</button>" +
       "<button class='w-btn w-red' onclick='triggerServerFever(180)'>超黄金FEVER(3分間・単価3倍)</button></div>"
     );
+    return;
+  }
+  if (act === "br") {
+    await pushCloud((db) => { db.battleRoyale = { id: "BR_" + Date.now(), endTime: Date.now() + 25000, scores: {} }; });
+    SFX.win(); closeModal(); return;
+  }
+  if (act === "drop") {
+    await pushCloud((db) => { db.treasureDrop = { id: "D_" + Date.now(), claimedBy: "", reward: 1000000, time: Date.now() }; });
+    SFX.win(); closeModal(); return;
+  }
+  if (act === "daruma") {
+    await pushCloud((db) => { db.darumaFreeze = { id: "F_" + Date.now(), time: Date.now() }; });
+    SFX.win(); closeModal(); return;
+  }
+  if (act === "auction") {
+    if (typeof startNewAuction === "function") startNewAuction();
     return;
   }
   if (act === "monitor") { renderLiveMonitor(); return; }
@@ -300,7 +314,7 @@ async function sendGodVoice() {
   const msg = (document.getElementById("god-voice-in").value || "").trim();
   if (!msg) return;
   await pushCloud((db) => { db.godVoice = { id: "V_" + Date.now(), text: msg, time: Date.now() }; });
-  SFX.win(); alert("全員の画面に神の声テロップを送信しました！"); openAdminHub();
+  SFX.win(); alert("全員の画面に音声付き神の声テロップを送信しました！"); openAdminHub();
 }
 
 async function triggerServerFever(sec) {
