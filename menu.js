@@ -17,7 +17,7 @@ function openFeature(type) {
     fighter: renderFighters, shopUpgrade: renderShopUpgrade, bait: renderBaitAndMenu,
     interior: renderInterior, gacha: renderGacha, slot: renderSlot,
     derby: renderDerby, titles: renderTitles, quest: renderQuestAndRebirth,
-    pet: renderPet, stock: renderStock, admin: () => openAdminAction("monitor")
+    pet: renderPet, arena: renderArena, admin: () => openAdminHub()
   };
   if (map[type]) map[type]();
 }
@@ -124,7 +124,70 @@ async function joinOnlineRoom() {
     }
   }, 2000);
 }
+function renderDungeonLobby() {
+  const abUnlocked = saveData.dungeonFloor >= 100 || saveData.rebirth >= 1;
+  openModal("竜宮寿司ダンジョン（表100層 / 裏・深淵200層）",
+    "<div class='list-card'><div><strong>表・竜宮ダンジョン (現在 第" + saveData.dungeonFloor + "層 / 100層)</strong></div>" +
+    "<button class='w-btn w-purple' onclick='startBattleMode(\"dungeon\", saveData.dungeonFloor)'>挑戦する</button></div>" +
+    "<div class='list-card'><div><strong>裏・深淵200層ダンジョン (現在 第" + (saveData.abyssFloor || 1) + "層 / 200層)</strong>" +
+    "<div style='font-size:0.8rem;color:#666;'>※表100層制覇 または 転生★1以上で解放</div></div>" +
+    "<button class='w-btn w-red' " + (abUnlocked ? "" : "disabled") + " onclick='startBattleMode(\"abyss\", saveData.abyssFloor || 1)'>深淵へ挑む</button></div>"
+  );
+}
 
+function renderBossAndTA() {
+  const bosses = new Array(
+    { name: "第1の刺客：暴走マグロロボ", hp: 700, reward: 15000 },
+    { name: "第2の刺客：深海クラーケン大将", hp: 2000, reward: 50000 },
+    { name: "第3の刺客：黄金竜宮帝王", hp: 5000, reward: 150000 },
+    { name: "第4の刺客：銀河宇宙寿司神・Ω", hp: 14000, reward: 500000 }
+  );
+  let html = "<div class='list-card'><div><strong>30秒タイムアタック (ベスト: " + saveData.taBest.toLocaleString() + "円)</strong></div><button class='w-btn w-orange' onclick='startBattleMode(\"ta\", 0)'>TA開始</button></div><hr style='margin:10px 0;'>";
+  bosses.forEach((b, idx) => {
+    html += "<div class='list-card'><div><strong>" + b.name + "</strong> " + (saveData.bossCleared[idx] ? "[討伐済]" : "") +
+      "<div style='font-size:0.82rem;color:#666;'>HP: " + b.hp + " / 報酬: " + b.reward.toLocaleString() + "円</div></div>" +
+      "<button class='w-btn w-purple' onclick='startBattleMode(\"boss\", " + idx + ")'>挑戦</button></div>";
+  });
+  openModal("ボス4体＆タイムアタック", html);
+}
+
+function renderMatching() {
+  openModal("オンライン部屋番号マッチング対戦",
+    "<p style='margin-bottom:10px;'>友達と同じ<strong>4桁の部屋番号</strong>を入力して入室！2人揃うと自動で90秒リアルタイム売上バトルが始まります（勝利賞金 <strong>+25,000円</strong>）。</p>" +
+    "<div style='display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;'>" +
+    "<input id='room-code-in' class='name-input' value='7777' maxlength='6' style='width:140px;'>" +
+    "<button class='w-btn w-red' onclick='joinOnlineRoom()'>部屋に入る / 作成する</button></div>" +
+    "<div id='room-wait-box' style='font-weight:bold;color:#1d4ed8;'></div>"
+  );
+}
+
+async function joinOnlineRoom() {
+  const code = (document.getElementById("room-code-in").value || "").trim();
+  if (!code) return;
+  const box = document.getElementById("room-wait-box");
+  box.textContent = "部屋 [" + code + "] に接続中...";
+  await pushCloud((db) => {
+    db.rooms = db.rooms || {};
+    if (!db.rooms[code] || Object.keys(db.rooms[code].players || {}).length >= 2) {
+      db.rooms[code] = { created: Date.now(), players: {} };
+    }
+    db.rooms[code].players[saveData.uid] = { name: saveData.name, score: 0 };
+  });
+  box.textContent = "部屋 [" + code + "] で対戦相手の入室を待機中...";
+  activeInterval = setInterval(async () => {
+    await pullCloud();
+    const rm = (cloudCache.rooms || {})[code];
+    if (!rm || !rm.players) return;
+    const entries = Object.entries(rm.players);
+    if (entries.length >= 2) {
+      clearInterval(activeInterval); activeInterval = null;
+      const rival = entries.find(e => e[0] !== saveData.uid);
+      const rName = rival ? rival[1].name : "ライバル職人";
+      SFX.win(); closeModal();
+      startGame("normal", { code, rivalName: rName });
+    }
+  }, 2000);
+}
 function renderJobs() {
   let html = "<h3 style='margin-bottom:8px;'>職業チェンジ</h3>";
   for (const [k, j] of Object.entries(JOBS)) {
@@ -211,6 +274,7 @@ function addCustomMenu() {
 function deleteCustomMenu(idx) {
   saveData.customMenus.splice(idx, 1); SFX.miss(); persist(); renderBaitAndMenu();
 }
+
 function renderInterior() {
   const items = new Array({ name: "標準の白木カウンター", cost: 0 }, { name: "江戸前・総檜カウンター", cost: 10000 }, { name: "黄金の純金回転レーン", cost: 50000 }, { name: "銀河宇宙ネオンカウンター", cost: 200000 });
   const html = items.map(it =>
@@ -221,42 +285,80 @@ function renderInterior() {
   ).join("");
   openModal("ショップ＆模様替え", "<p style='margin-bottom:10px;'>現在の内装: <strong>" + saveData.interior + "</strong></p>" + html);
 }
+const TREASURES = new Array(
+  { id: "tr1", name: "白木のまな板", rarity: "N", icon: "🪵", desc: "職人の第一歩" },
+  { id: "tr2", name: "備前焼の湯呑み", rarity: "N", icon: "🍵", desc: "熱い上がりで集中力UP" },
+  { id: "tr3", name: "本醸造・秘伝醤油", rarity: "N", icon: "🍶", desc: "ネタの旨味を引き出す" },
+  { id: "tr4", name: "伊豆産・本わさび", rarity: "R", icon: "🌿", desc: "ツンと効く極上の辛味" },
+  { id: "tr5", name: "職人鍛造・柳刃包丁", rarity: "R", icon: "🔪", desc: "断面が輝く切れ味" },
+  { id: "tr6", name: "国産檜の寿司桶", rarity: "R", icon: "🪣", desc: "シャリが喜ぶ香り" },
+  { id: "tr7", name: "純銀の特上皿", rarity: "SR", icon: "🥈", desc: "高級ネタ専用の輝き" },
+  { id: "tr8", name: "招き大トロ黄金像", rarity: "SR", icon: "🐱", desc: "客足を呼ぶ縁起物" },
+  { id: "tr9", name: "龍神の鱗の巻きす", rarity: "SR", icon: "🐉", desc: "神速の細巻きが巻ける" },
+  { id: "tr10", name: "黄金の寿司王冠", rarity: "SSR", icon: "👑", desc: "江戸前王者のみが被る冠" },
+  { id: "tr11", name: "竜宮城の玉手箱", rarity: "SSR", icon: "🎁", desc: "開けると幸福が溢れる" },
+  { id: "tr12", name: "銀河宇宙神の黄金包丁", rarity: "UR", icon: "⚔️", desc: "伝説の寿司神が振るう神器" }
+);
+
 function renderGacha() {
-  let btns = "";
-  for (let i = 1; i <= 10; i++) btns += "<button class='w-btn w-purple' style='margin:3px;' " + (saveData.money < 3000 ? "disabled" : "") + " onclick='pullSeriesGacha(" + i + ")'>第" + i + "弾 (3,000円)</button>";
-  openModal("寿司ガチャ(全10弾)", "<p style='margin-bottom:10px;'>所持数: " + saveData.gachaBox.length + "個</p><div style='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;'>" + btns + "</div><p id='gacha-msg' style='font-weight:bold;color:#d62828;'></p>");
+  saveData.gachaBox = saveData.gachaBox || new Array();
+  const ownedSet = new Set(saveData.gachaBox);
+  const compCount = TREASURES.filter(t => ownedSet.has(t.id)).length;
+  const bonusPct = compCount * 5;
+  const cards = TREASURES.map(t => {
+    const has = ownedSet.has(t.id);
+    const bg = !has ? "#f1f5f9" : (t.rarity === "UR" ? "linear-gradient(135deg,#fef08a,#f59e0b)" : (t.rarity === "SSR" ? "#fef3c7" : "#ffffff"));
+    return "<div style='background:" + bg + ";border:2px solid " + (has ? "#d97706" : "#cbd5e1") + ";border-radius:10px;padding:8px;text-align:center;opacity:" + (has ? "1" : "0.5") + ";'>" +
+      "<div style='font-size:1.7rem;'>" + (has ? t.icon : "❓") + "</div>" +
+      "<div style='font-size:0.72rem;font-weight:bold;color:#b91c1c;'>[" + t.rarity + "]</div>" +
+      "<div style='font-size:0.82rem;font-weight:bold;'>" + (has ? t.name : "未発見の家宝") + "</div></div>";
+  }).join("");
+
+  openModal("🎰 虹色召喚ガチャ＆家宝コレクション図鑑",
+    "<div style='background:#1e1b18;color:#fff;border:3px solid #facc15;border-radius:12px;padding:14px;text-align:center;margin-bottom:12px;'>" +
+    "<div id='gacha-stage' style='font-size:2.4rem;margin-bottom:6px;'>🪣✨</div>" +
+    "<div id='gacha-msg' style='font-weight:bold;color:#fef08a;min-height:24px;margin-bottom:10px;'>家宝コンプ率: " + compCount + " / " + TREASURES.length + "種（全売上 +" + bonusPct + "%ボーナス中！）</div>" +
+    "<div style='display:flex;justify-content:center;gap:10px;flex-wrap:wrap;'>" +
+    "<button class='w-btn w-purple' " + (saveData.money < 5000 ? "disabled" : "") + " onclick='pullRainbowGacha(1)'>1回召喚 (5,000円)</button>" +
+    "<button class='w-btn w-gold' " + (saveData.money < 45000 ? "disabled" : "") + " onclick='pullRainbowGacha(10)'>🔥 10連虹色召喚 (45,000円)</button></div></div>" +
+    "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px;'>" + cards + "</div>"
+  );
 }
-function pullSeriesGacha(vol) {
-  if (saveData.money < 3000) return;
-  saveData.money -= 3000;
-  const rarities = new Array("【N】新鮮ネタ", "【R】極上握り", "【SR】職人秘伝の逸品", "【SSR】伝説の黄金神寿司");
-  const r = Math.random(), tier = r < 0.08 ? 3 : (r < 0.3 ? 2 : (r < 0.65 ? 1 : 0));
-  const item = "第" + vol + "弾 " + rarities[tier];
-  saveData.gachaBox.push(item);
-  if (tier === 3 && !saveData.titles.includes("第" + vol + "弾覇者")) saveData.titles.push("第" + vol + "弾覇者");
-  checkTrophies(); SFX.win(); persist(); renderGacha();
-  document.getElementById("gacha-msg").textContent = "獲得: " + item + "！";
+
+function pullRainbowGacha(times) {
+  const cost = times === 10 ? 45000 : 5000;
+  if (saveData.money < cost) return;
+  saveData.money -= cost;
+  saveData.gachaBox = saveData.gachaBox || new Array();
+  let best = null;
+  for (let i = 0; i < times; i++) {
+    const r = Math.random();
+    const pool = r < 0.06 ? TREASURES.filter(t => t.rarity === "UR")
+      : (r < 0.22 ? TREASURES.filter(t => t.rarity === "SSR")
+      : (r < 0.52 ? TREASURES.filter(t => t.rarity === "SR") : TREASURES.filter(t => t.rarity === "N" || t.rarity === "R")));
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    saveData.gachaBox.push(pick.id);
+    if (!best || pick.rarity === "UR" || pick.rarity === "SSR") best = pick;
+  }
+  checkTrophies(); SFX.win();
+  spawnParticles(new Array("#facc15", "#ec4899", "#38bdf8", "#a855f7"), times === 10 ? 55 : 25);
+  persist(true); renderGacha();
+  const msg = document.getElementById("gacha-msg");
+  if (msg && best) msg.textContent = "✨ 召喚成功！[" + best.rarity + "] " + best.icon + " " + best.name + " を獲得！";
 }
 
 function renderSlot() {
   openModal("本格パチスロ・寿司神777",
-    "<div class='slot-cabinet'>" +
-    "<div style='font-weight:900;color:#fef08a;letter-spacing:2px;margin-bottom:6px;'>★ SUSHI FEVER 777 ★</div>" +
-    "<div class='slot-window'>" +
-    "<div class='slot-reel' id='reel-0'>" + renderSlotSymbolArt(0) + "</div>" +
-    "<div class='slot-reel' id='reel-1'>" + renderSlotSymbolArt(0) + "</div>" +
-    "<div class='slot-reel' id='reel-2'>" + renderSlotSymbolArt(0) + "</div>" +
-    "</div>" +
+    "<div class='slot-cabinet'><div style='font-weight:900;color:#fef08a;letter-spacing:2px;margin-bottom:6px;'>★ SUSHI FEVER 777 ★</div>" +
+    "<div class='slot-window'><div class='slot-reel' id='reel-0'>" + renderSlotSymbolArt(0) + "</div><div class='slot-reel' id='reel-1'>" + renderSlotSymbolArt(0) + "</div><div class='slot-reel' id='reel-2'>" + renderSlotSymbolArt(0) + "</div></div>" +
     "<button id='slot-btn' class='w-btn w-gold' style='font-size:1.05rem;padding:12px 28px;' " + (saveData.money < 2000 ? "disabled" : "") + " onclick='spinSlot()'>レバーを叩く (1回 2,000円)</button>" +
     "<p id='slot-msg' style='margin-top:12px;font-weight:bold;color:#fef08a;min-height:24px;'>赤7揃いで 100,000円！王冠揃いで 50,000円！</p></div>"
   );
 }
-
 function spinSlot() {
   if (saveData.money < 2000) return;
   saveData.money -= 2000; persist();
   const btn = document.getElementById("slot-btn"); if (btn) btn.disabled = true;
-  document.getElementById("slot-msg").textContent = "リール高速回転中！！";
   const finals = new Array(Math.floor(Math.random() * 5), Math.floor(Math.random() * 5), Math.floor(Math.random() * 5));
   const stopped = new Array(false, false, false);
   let ticks = 0;
@@ -266,17 +368,13 @@ function spinSlot() {
     if (ticks === 18) { stopped[1] = true; SFX.eat(); }
     if (ticks === 26) { stopped[2] = true; SFX.eat(); }
     for (let i = 0; i < 3; i++) {
-      const el = document.getElementById("reel-" + i);
-      if (!el) { clearInterval(spinId); return; }
-      const sym = stopped[i] ? finals[i] : ((ticks + i) % 5);
-      el.innerHTML = renderSlotSymbolArt(sym);
+      const el = document.getElementById("reel-" + i); if (!el) { clearInterval(spinId); return; }
+      el.innerHTML = renderSlotSymbolArt(stopped[i] ? finals[i] : ((ticks + i) % 5));
     }
     if (ticks >= 26) {
       clearInterval(spinId);
       const r1 = finals[0], r2 = finals[1], r3 = finals[2];
-      let win = 0;
-      if (r1 === r2 && r2 === r3) win = r1 === 0 ? 100000 : (r1 === 1 ? 50000 : 20000);
-      else if (r1 === r2 || r2 === r3 || r1 === r3) win = 3500;
+      let win = (r1 === r2 && r2 === r3) ? (r1 === 0 ? 100000 : (r1 === 1 ? 50000 : 20000)) : ((r1 === r2 || r2 === r3 || r1 === r3) ? 3500 : 0);
       saveData.money += win;
       if (win >= 20000) { SFX.win(); spawnParticles(new Array("#facc15", "#ef4444", "#38bdf8"), 45); }
       else if (win > 0) SFX.win(); else SFX.miss();
@@ -287,7 +385,6 @@ function spinSlot() {
     }
   }, 65);
 }
-
 function renderDerby() {
   const racers = new Array("1枠: 大トロ号", "2枠: エビ天号", "3枠: 黄金ウニ号", "4枠: 銀河イクラ号");
   const html = racers.map((r, i) => "<button class='w-btn w-green' style='margin:4px;' " + (saveData.money < 3000 ? "disabled" : "") + " onclick='runDerby(" + i + ")'>" + r + " (3,000円)</button>").join("");
@@ -312,7 +409,7 @@ function runDerby(pick) {
 }
 
 function renderTitles() {
-  const all = new Array("駆け出し板前", "コンボの達人", "第1弾覇者", "銀河の寿司王", "伝説の寿司神");
+  const all = new Array("駆け出し板前", "コンボの達人", "銀河の寿司王", "アリーナ覇者", "伝説の寿司神");
   const html = all.map(t => {
     const has = saveData.titles.includes(t) || saveData.totalTyped >= 500;
     return "<div class='list-card'><div><strong>" + t + "</strong> " + (saveData.activeTitle === t ? "<span style='color:#d62828;'>[装備中]</span>" : "") + "</div>" +
@@ -320,6 +417,7 @@ function renderTitles() {
   }).join("");
   openModal("称号図鑑", html);
 }
+
 function renderQuestAndRebirth() {
   saveData.unlockedTrophies = saveData.unlockedTrophies || new Array();
   const canRb = (saveData.shopLv >= 3 || saveData.totalTyped >= 300) && saveData.rebirth < 10;
@@ -368,18 +466,65 @@ function renderPet() {
   );
 }
 
-function renderStock() {
-  openModal("イベント・寿司市場株",
-    "<p style='margin-bottom:8px;'>現在のマグロ株価: <strong style='color:#d62828;font-size:1.2rem;'>" + saveData.stockPrice.toLocaleString() + " 円</strong> (保有株: <strong>" + saveData.stockShares + " 株</strong>)</p>" +
-    "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;'>" +
-    "<button class='w-btn w-green' " + (saveData.money < saveData.stockPrice ? "disabled" : "") + " onclick='buyStock()'>1株買う</button>" +
-    "<button class='w-btn w-red' " + (saveData.stockShares <= 0 ? "disabled" : "") + " onclick='sellStock()'>1株売る</button>" +
-    "<button class='w-btn w-blue' onclick='fluctuateStock()'>市場時間を進める(株価変動)</button></div>"
+async function renderArena() {
+  openModal("⚔️ 寿司王座PvPアリーナ（他プレイヤーと直接対決）", "<p>対戦相手を検索中...</p>");
+  await pullCloud();
+  const rivals = Object.values(cloudCache.users || {}).filter(u => u.uid !== saveData.uid);
+  const myRating = saveData.arenaRating || 1000;
+  const rows = rivals.length ? rivals.map(r => {
+    const rPower = Math.floor((r.shopLv || 1) * 150 + (r.rebirth || 0) * 400 + (r.totalTyped || 0) * 0.2);
+    return "<div class='list-card'><div><strong>⚔️ " + r.name + "</strong> <span style='font-size:0.8rem;color:#dc2626;'>[総合戦力: " + rPower.toLocaleString() + "]</span>" +
+      "<div style='font-size:0.8rem;color:#666;'>レート: " + (r.arenaRating || 1000) + " / 店舗Lv." + (r.shopLv || 1) + " / 転生★" + (r.rebirth || 0) + "</div></div>" +
+      "<button class='w-btn w-red' onclick='fightArenaRival(\"" + r.uid + "\")'>挑戦する</button></div>";
+  }).join("") : "<p>まだ他のプレイヤーが登録されていません。</p>";
+  openModal("⚔️ 寿司王座PvPアリーナ（現在レート: " + myRating + "）",
+    "<p style='margin-bottom:10px;font-size:0.85rem;'>他プレイヤーの最強データにタイピング決闘を挑み、勝利すると<strong>レート+30＆賞金20,000円</strong>獲得！</p>" + rows
   );
 }
-function buyStock() { if (saveData.money >= saveData.stockPrice) { saveData.money -= saveData.stockPrice; saveData.stockShares++; persist(); renderStock(); } }
-function sellStock() { if (saveData.stockShares > 0) { saveData.money += saveData.stockPrice; saveData.stockShares--; SFX.win(); persist(); renderStock(); } }
-function fluctuateStock() { saveData.stockPrice = Math.max(200, saveData.stockPrice + Math.floor((Math.random() - 0.45) * 450)); persist(); renderStock(); }
+
+function fightArenaRival(rivalUid) {
+  const r = (cloudCache.users || {})[rivalUid];
+  if (!r) return;
+  const targetScore = Math.max(1200, Math.floor((r.shopLv || 1) * 400 + (r.rebirth || 0) * 1000 + (r.maxCombo || 10) * 25));
+  let time = 20.0, myScore = 0, word = SUSHI_DEX[0], eng = null;
+  function nextW() { const pool = getCoursePool("normal"); word = pool[Math.floor(Math.random() * pool.length)]; eng = createTypingEngine(word.kana); }
+  nextW();
+  function draw() {
+    const d = eng.getDisplay();
+    openModal("⚔️ アリーナ決闘 vs " + r.name,
+      "<div class='dg-arena'><div style='font-size:1.05rem;font-weight:bold;'>残り " + time.toFixed(1) + "秒 | あなた: " + myScore.toLocaleString() + "点 vs 目標: " + targetScore.toLocaleString() + "点</div></div>" +
+      "<div style='background:#1e1b18;border:3px solid #facc15;border-radius:12px;padding:14px;text-align:center;color:#fff;'>" +
+      "<div class='jp-target'>" + word.name + "</div><div class='ro-target'><span class='ro-done'>" + d.done + "</span><span class='ro-left'>" + d.left + "</span></div></div>"
+    );
+  }
+  draw();
+  battleHook = (k) => {
+    const res = eng.input(k);
+    if (res === "ok" || res === "done") {
+      SFX.type(); saveData.totalTyped++;
+      if (res === "done") { SFX.eat(); myScore += word.p * 2; nextW(); }
+      draw();
+    } else SFX.miss();
+  };
+  activeInterval = setInterval(() => {
+    time -= 0.1;
+    if (time <= 0) {
+      clearInterval(activeInterval); activeInterval = null; battleHook = null;
+      if (myScore >= targetScore) {
+        saveData.arenaRating = (saveData.arenaRating || 1000) + 30;
+        saveData.money += 20000;
+        if (!saveData.titles.includes("アリーナ覇者")) saveData.titles.push("アリーナ覇者");
+        SFX.win(); spawnParticles(new Array("#facc15", "#ef4444"), 40); persist(true);
+        alert("🏆 アリーナ勝利！レート +30（現在 " + saveData.arenaRating + "）＆賞金 20,000円 獲得！");
+      } else {
+        saveData.arenaRating = Math.max(800, (saveData.arenaRating || 1000) - 15);
+        SFX.miss(); persist(true);
+        alert("惜敗…相手(" + targetScore.toLocaleString() + "点)に届かず！レート -15");
+      }
+      renderArena();
+    } else draw();
+  }, 100);
+}
 
 const OWNER_KEY = "sushida3_is_owner_device";
 let ownerTapCount = 0, ownerTapTimer = null;
@@ -389,7 +534,7 @@ function secretOwnerTap() {
   if (ownerTapCount >= 5) {
     ownerTapCount = 0; localStorage.setItem(OWNER_KEY, "true");
     if (typeof updateAdminButtonVisibility === "function") updateAdminButtonVisibility();
-    openAdminAction("monitor");
+    openAdminHub();
   }
 }
 
