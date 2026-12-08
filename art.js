@@ -62,58 +62,75 @@ function renderSushiPlateArt(type, plateTier = 0, customSpec = null) {
   return "<svg viewBox='0 0 140 96' width='140' height='96' style='filter:" + pl.glow + ";'>" + defs + plate + body + deco + "</svg>";
 }
 function renderFighterArt(id) {
-  if (id === "f_dragon") {
-    return "<svg viewBox='0 0 80 80' width='68' height='68' style='filter:drop-shadow(0 0 8px rgba(250,204,21,0.9));'>" +
-      "<defs><linearGradient id='drg_g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#fef08a'/><stop offset='50%' stop-color='#a855f7'/><stop offset='100%' stop-color='#ef4444'/></linearGradient></defs>" +
-      "<circle cx='40' cy='40' r='36' fill='#1e1b4b' stroke='url(#drg_g)' stroke-width='3.5'/>" +
-      "<circle cx='40' cy='40' r='30' fill='none' stroke='#38bdf8' stroke-width='1.5' stroke-dasharray='4 3'/>" +
-      "<path d='M20 52 Q40 16 60 52 L50 62 L30 62 Z' fill='url(#drg_g)' stroke='#fff' stroke-width='1.5'/>" +
-      "<path d='M24 26 L16 14 L30 22 M56 26 L64 14 L50 22' fill='#facc15'/>" +
-      "<circle cx='33' cy='38' r='3.5' fill='#fff'/><circle cx='47' cy='38' r='3.5' fill='#fff'/>" +
-      "<circle cx='33' cy='38' r='1.8' fill='#dc2626'/><circle cx='47' cy='38' r='1.8' fill='#dc2626'/>" +
-      "<path d='M32 48 L40 53 L48 48' stroke='#fff' stroke-width='2' fill='none'/></svg>";
-  } else if (id === "f_otoro") {
-    return "<svg viewBox='0 0 80 80' width='68' height='68'>" +
-      "<circle cx='40' cy='40' r='36' fill='#7f1d1d' stroke='#fb7185' stroke-width='3'/>" +
-      "<path d='M22 46 Q40 24 58 46 Z' fill='#fda4af' stroke='#fff' stroke-width='1.5'/>" +
-      "<path d='M16 58 L64 22' stroke='#e2e8f0' stroke-width='4' stroke-linecap='round'/>" +
-      "<circle cx='34' cy='42' r='2.5' fill='#1c1917'/><circle cx='46' cy='42' r='2.5' fill='#1c1917'/></svg>";
-  } else if (id === "f_salmon") {
-    return "<svg viewBox='0 0 80 80' width='68' height='68'>" +
-      "<circle cx='40' cy='40' r='36' fill='#9a3412' stroke='#fb923c' stroke-width='3'/>" +
-      "<ellipse cx='40' cy='42' rx='22' ry='14' fill='#fb923c' stroke='#fff' stroke-width='1.5'/>" +
-      "<path d='M28 34 L34 48 M40 32 L46 48 M52 34 L56 46' stroke='#ffedd5' stroke-width='2.5'/></svg>";
+  const db = {
+    f_init:      { bg1: "#1e293b", bg2: "#475569", rim: "#94a3b8", hair: "#1e1b18", armor: "#f8fafc", sash: "#ef4444", weapon: "knife",  aura: "" },
+    f_tamago:    { bg1: "#713f12", bg2: "#a16207", rim: "#facc15", hair: "#451a03", armor: "#fef08a", sash: "#0f172a", weapon: "shield", aura: "" },
+    f_ika:       { bg1: "#0f172a", bg2: "#0369a1", rim: "#38bdf8", hair: "#e2e8f0", armor: "#1e293b", sash: "#38bdf8", weapon: "dual",   aura: "" },
+    f_ebi:       { bg1: "#7c2d12", bg2: "#c2410c", rim: "#fb923c", hair: "#431407", armor: "#f97316", sash: "#fef08a", weapon: "spear",  aura: "" },
+    f_salmon:    { bg1: "#9a3412", bg2: "#ea580c", rim: "#fdba74", hair: "#fff7ed", armor: "#fb923c", sash: "#ffffff", weapon: "katana", aura: "#fdba74" },
+    f_ikura:     { bg1: "#7f1d1d", bg2: "#b91c1c", rim: "#f97316", hair: "#fef08a", armor: "#1e293b", sash: "#f97316", weapon: "staff",  aura: "#f97316" },
+    f_unagi:     { bg1: "#451a03", bg2: "#78350f", rim: "#eab308", hair: "#1c1917", armor: "#78350f", sash: "#facc15", weapon: "katana", aura: "#eab308" },
+    f_engawa:    { bg1: "#1e293b", bg2: "#334155", rim: "#e2e8f0", hair: "#ffffff", armor: "#0f172a", sash: "#38bdf8", weapon: "dual",   aura: "#e2e8f0" },
+    f_otoro:     { bg1: "#881337", bg2: "#be123c", rim: "#fda4af", hair: "#ffe4e6", armor: "#fb7185", sash: "#ffffff", weapon: "katana", aura: "#fda4af" },
+    f_uni:       { bg1: "#78350f", bg2: "#b45309", rim: "#facc15", hair: "#fef08a", armor: "#f59e0b", sash: "#1e1b18", weapon: "staff",  aura: "#facc15" },
+    f_kani:      { bg1: "#991b1b", bg2: "#dc2626", rim: "#fecdd3", hair: "#ffffff", armor: "#ef4444", sash: "#facc15", weapon: "shield", aura: "#fecdd3" },
+    f_fugu:      { bg1: "#312e81", bg2: "#4c1d95", rim: "#a855f7", hair: "#e9d5ff", armor: "#1e1b4b", sash: "#a855f7", weapon: "dual",   aura: "#a855f7" },
+    f_dragon:    { bg1: "#1e1b4b", bg2: "#581c87", rim: "#facc15", hair: "#fef08a", armor: "#7e22ce", sash: "#38bdf8", weapon: "dragon", aura: "#facc15" },
+    f_poseidon:  { bg1: "#0c4a6e", bg2: "#0369a1", rim: "#38bdf8", hair: "#e0f2fe", armor: "#0284c7", sash: "#facc15", weapon: "spear",  aura: "#38bdf8" },
+    f_amaterasu: { bg1: "#7f1d1d", bg2: "#b45309", rim: "#fef08a", hair: "#ffffff", armor: "#f59e0b", sash: "#dc2626", weapon: "dragon", aura: "#fef08a" },
+    f_genesis:   { bg1: "#090d16", bg2: "#3b0764", rim: "#f43f5e", hair: "#facc15", armor: "#1e1b4b", sash: "#f43f5e", weapon: "dragon", aura: "#f43f5e" }
+  };
+  const c = db[id] || db.f_init;
+  const uid = "ch_" + Math.random().toString(36).slice(2, 6);
+
+  let wpn = "";
+  if (c.weapon === "katana" || c.weapon === "knife") {
+    wpn = "<path d='M16 74 L74 16' stroke='#f8fafc' stroke-width='4' stroke-linecap='round'/><path d='M22 68 L30 60' stroke='#facc15' stroke-width='6'/>";
+  } else if (c.weapon === "dual") {
+    wpn = "<path d='M16 72 L72 18 M74 72 L18 18' stroke='#38bdf8' stroke-width='3.2' stroke-linecap='round'/>";
+  } else if (c.weapon === "spear") {
+    wpn = "<path d='M18 76 L72 14' stroke='#facc15' stroke-width='3.5'/><polygon points='72,14 62,18 68,24' fill='#fff'/>";
+  } else if (c.weapon === "staff") {
+    wpn = "<path d='M22 76 L68 18' stroke='#d97706' stroke-width='4'/><circle cx='68' cy='18' r='6' fill='#facc15' stroke='#fff' stroke-width='1.5'/>";
+  } else if (c.weapon === "shield") {
+    wpn = "<path d='M58 46 L76 46 L74 68 L67 74 L60 68 Z' fill='#facc15' stroke='#fff' stroke-width='1.5'/>";
+  } else if (c.weapon === "dragon") {
+    wpn = "<path d='M14 55 Q25 15 45 14 Q65 15 76 55' fill='none' stroke='#facc15' stroke-width='3.5' stroke-dasharray='8 3'/><circle cx='45' cy='14' r='5' fill='#ef4444'/>";
   }
-  return "<svg viewBox='0 0 80 80' width='68' height='68'>" +
-    "<circle cx='40' cy='40' r='36' fill='#f8fafc' stroke='#64748b' stroke-width='3'/>" +
-    "<rect x='22' y='34' width='36' height='18' rx='9' fill='#fff' stroke='#94a3b8' stroke-width='2'/>" +
-    "<rect x='20' y='28' width='40' height='10' rx='5' fill='#ef4444'/>" +
-    "<circle cx='34' cy='43' r='2.5' fill='#1e293b'/><circle cx='46' cy='43' r='2.5' fill='#1e293b'/></svg>";
+
+  return "<svg viewBox='0 0 90 90' width='78' height='78' style='filter:" + (c.aura ? "drop-shadow(0 0 9px " + c.aura + ")" : "none") + ";'>" +
+    "<defs><linearGradient id='" + uid + "' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='" + c.bg1 + "'/><stop offset='100%' stop-color='" + c.bg2 + "'/></linearGradient></defs>" +
+    "<circle cx='45' cy='45' r='41' fill='url(#" + uid + ")' stroke='" + c.rim + "' stroke-width='3.5'/>" +
+    (c.aura ? "<circle cx='45' cy='45' r='35' fill='none' stroke='#fff' stroke-width='1.2' stroke-dasharray='4 3'/>" : "") +
+    wpn +
+    "<path d='M25 78 L31 54 L59 54 L65 78 Z' fill='" + c.armor + "' stroke='#0f172a' stroke-width='1.5'/>" +
+    "<path d='M33 54 L45 66 L57 54' fill='none' stroke='" + c.sash + "' stroke-width='3.5'/>" +
+    "<circle cx='45' cy='38' r='14' fill='#fed7aa' stroke='#78350f' stroke-width='1.5'/>" +
+    "<path d='M30 35 Q45 18 60 35 L58 26 L45 20 L32 26 Z' fill='" + c.hair + "'/>" +
+    "<rect x='31' y='29' width='28' height='4.5' rx='2' fill='" + c.sash + "'/>" +
+    "<circle cx='40' cy='39' r='2.3' fill='#0f172a'/><circle cx='50' cy='39' r='2.3' fill='#0f172a'/>" +
+    "<path d='M42 45 Q45 48 48 45' stroke='#9a3412' stroke-width='1.8' fill='none'/></svg>";
 }
 
 function renderPetArt(lv) {
-  if (lv >= 15) {
-    return "<svg viewBox='0 0 120 120' width='115' height='115' style='filter:drop-shadow(0 0 12px rgba(168,85,247,0.85));'>" +
-      "<circle cx='60' cy='60' r='54' fill='#1e1b4b' stroke='#facc15' stroke-width='4'/>" +
-      "<path d='M30 78 Q60 22 90 78 L75 94 L45 94 Z' fill='#a855f7' stroke='#fef08a' stroke-width='2.5'/>" +
-      "<path d='M36 38 L24 18 L46 32 M84 38 L96 18 L74 32' fill='#facc15'/>" +
-      "<circle cx='48' cy='56' r='5' fill='#fff'/><circle cx='72' cy='56' r='5' fill='#fff'/>" +
-      "<circle cx='48' cy='56' r='2.5' fill='#ef4444'/><circle cx='72' cy='56' r='2.5' fill='#ef4444'/></svg>";
-  } else if (lv >= 6) {
-    return "<svg viewBox='0 0 120 120' width='115' height='115'>" +
-      "<circle cx='60' cy='60' r='54' fill='#fffbeb' stroke='#f59e0b' stroke-width='4'/>" +
-      "<path d='M34 46 L26 20 L50 38 M86 46 L94 20 L70 38' fill='#f97316'/>" +
-      "<ellipse cx='60' cy='66' rx='28' ry='22' fill='#fb923c' stroke='#c2410c' stroke-width='2'/>" +
-      "<circle cx='50' cy='62' r='4' fill='#1c1917'/><circle cx='70' cy='62' r='4' fill='#1c1917'/>" +
-      "<circle cx='60' cy='46' r='7' fill='#ea580c' stroke='#fff' stroke-width='1.5'/></svg>";
-  }
-  return "<svg viewBox='0 0 120 120' width='115' height='115'>" +
-    "<circle cx='60' cy='60' r='54' fill='#f0fdf4' stroke='#22c55e' stroke-width='4'/>" +
-    "<ellipse cx='36' cy='54' rx='10' ry='16' fill='#cbd5e1'/><ellipse cx='84' cy='54' rx='10' ry='16' fill='#cbd5e1'/>" +
-    "<rect x='34' y='44' width='52' height='36' rx='18' fill='#ffffff' stroke='#94a3b8' stroke-width='2.5'/>" +
-    "<path d='M36 44 Q60 32 84 44' fill='#ef4444'/>" +
-    "<circle cx='48' cy='62' r='4' fill='#1e293b'/><circle cx='72' cy='62' r='4' fill='#1e293b'/>" +
-    "<ellipse cx='60' cy='68' rx='4' ry='3' fill='#1e293b'/></svg>";
+  const tier = lv >= 80 ? 4 : (lv >= 50 ? 3 : (lv >= 25 ? 2 : (lv >= 10 ? 1 : 0)));
+  const cfgs = new Array(
+    { bg: "#f0fdf4", ring: "#22c55e", body: "#ffffff", ear: "#cbd5e1", horn: false },
+    { bg: "#fffbeb", ring: "#f59e0b", body: "#fb923c", ear: "#ea580c", horn: false },
+    { bg: "#eef2ff", ring: "#6366f1", body: "#818cf8", ear: "#4f46e5", horn: true },
+    { bg: "#faf5ff", ring: "#a855f7", body: "#c084fc", ear: "#facc15", horn: true },
+    { bg: "#1e1b4b", ring: "#facc15", body: "#f43f5e", ear: "#38bdf8", horn: true }
+  );
+  const c = cfgs[tier];
+  return "<svg viewBox='0 0 120 120' width='120' height='120' style='filter:drop-shadow(0 0 10px " + c.ring + ");'>" +
+    "<circle cx='60' cy='60' r='54' fill='" + c.bg + "' stroke='" + c.ring + "' stroke-width='4.5'/>" +
+    (tier >= 3 ? "<circle cx='60' cy='60' r='46' fill='none' stroke='#facc15' stroke-width='2' stroke-dasharray='6 4'/>" : "") +
+    "<path d='M32 48 L22 18 L48 38 M88 48 L98 18 L72 38' fill='" + c.ear + "'/>" +
+    (c.horn ? "<path d='M52 32 L60 12 L68 32 Z' fill='#facc15' stroke='#b45309' stroke-width='1.5'/>" : "") +
+    "<ellipse cx='60' cy='68' rx='32' ry='24' fill='" + c.body + "' stroke='#fff' stroke-width='2'/>" +
+    "<circle cx='48' cy='64' r='4.5' fill='#0f172a'/><circle cx='72' cy='64' r='4.5' fill='#0f172a'/>" +
+    "<circle cx='49' cy='63' r='1.5' fill='#fff'/><circle cx='73' cy='63' r='1.5' fill='#fff'/>" +
+    "<path d='M54 74 Q60 80 66 74' stroke='#0f172a' stroke-width='2.5' fill='none'/></svg>";
 }
 
 function renderSlotSymbolArt(idx) {
