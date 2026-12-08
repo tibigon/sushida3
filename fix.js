@@ -1,12 +1,8 @@
 (function() {
-  const GOD_FLAG = "sushida3_master_owner_v9";
-  const q = new URLSearchParams(window.location.search);
-  if (q.get("owner") === "1") {
-    localStorage.setItem(GOD_FLAG, "true");
-  }
-
   function isMasterOwner() {
-    return localStorage.getItem(GOD_FLAG) === "true" ||
+    return !!localStorage.getItem("sushida3_local_admin_hash") ||
+           localStorage.getItem("sushida3_master_owner_v9") === "true" ||
+           new URLSearchParams(window.location.search).get("owner") === "1" ||
            (typeof adminRole !== "undefined" && adminRole === "god") ||
            (typeof cloudCache !== "undefined" && typeof saveData !== "undefined" && cloudCache.godUid && cloudCache.godUid === saveData.uid);
   }
@@ -18,43 +14,39 @@
     const cRole = meCloud ? (meCloud.role || "none") : "none";
 
     if (isMasterOwner()) {
-      adminRole = "god";
+      window.adminRole = "god";
       box.style.display = "flex";
+      box.style.pointerEvents = "auto";
       box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>👑 管理者モード</button>";
     } else if (cRole === "sub" || cRole === "mini") {
-      adminRole = cRole;
+      window.adminRole = cRole;
       box.style.display = "flex";
+      box.style.pointerEvents = "auto";
       const lbl = cRole === "sub" ? "🛡️ 副管理者パネル" : "🔰 ミニ管理者パネル";
       box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>" + lbl + "</button>";
     } else {
-      adminRole = "none";
+      window.adminRole = "none";
       box.style.display = "none";
       box.innerHTML = "";
     }
   };
 
-  window.secretOwnerTap = function() {
-    window._tapCnt = (window._tapCnt || 0) + 1;
-    if (window._tapCnt >= 5) {
-      window._tapCnt = 0;
-      localStorage.setItem(GOD_FLAG, "true");
-      adminRole = "god";
-      window.updateAdminButtonVisibility();
-      if (typeof SFX !== "undefined") SFX.win();
-      alert("👑 最高権力者モードを有効化しました！");
-    }
-  };
-
   setInterval(() => {
     const ov = document.getElementById("lock-overlay");
-    if (ov && isMasterOwner()) {
-      ov.style.display = "none";
+    if (ov) {
+      if (isMasterOwner()) {
+        ov.style.display = "none";
+        ov.style.pointerEvents = "none";
+      } else {
+        ov.style.pointerEvents = ov.style.display === "none" ? "none" : "auto";
+      }
     }
-    if (ov && ov.style.display === "none") {
-      ov.style.pointerEvents = "none";
-    } else if (ov) {
-      ov.style.pointerEvents = "auto";
+    const ban = document.getElementById("ban-overlay");
+    if (ban && isMasterOwner()) {
+      ban.remove();
     }
     window.updateAdminButtonVisibility();
-  }, 500);
+  }, 300);
+
+  window.updateAdminButtonVisibility();
 })();
