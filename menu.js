@@ -70,6 +70,7 @@ function renderArenaFeature() {
     "<button class='w-btn w-red' style='padding:10px 22px;' onclick='closeModal();startGame(\"normal\",{label:\"⚔️ 王座アリーナ対戦中\",target:" + Math.floor((saveData.arenaRating || 1000) * 6) + ",roomCode:\"ARENA\"})'>⚔️ アリーナ出撃！</button></div>"
   );
 }
+
 function renderShopUpgrade() {
   const rows = SHOPS.map(s => {
     const owned = saveData.shopLv >= s.lv;
@@ -136,7 +137,7 @@ function renderZukanMenu() {
     return "<div class='list-card' style='display:flex;align-items:center;gap:10px;'>" + renderSushiPlateArt(s.svg, s.plateTier) +
       "<div><strong>" + s.name + "</strong> (" + s.p + "円)<div style='font-size:0.82rem;color:#b45309;'>食べた数: " + z.count + "皿 / ★" + z.star + "</div></div></div>";
   }).join("");
-  openModal("📖 寿司ネタ図鑑（全30種）", rows);
+  openModal("📖 寿司ネタ図鑑（全" + SUSHI_DEX.length + "種）", rows);
 }
 function renderQuestAndRebirth() {
   const rb = saveData.rebirth || 0;
@@ -200,18 +201,39 @@ function openFeature(type) {
   if (type === "quest") { renderQuestAndRebirth(); return; }
   if (type === "ranking") { renderRankingMenu(); return; }
   if (type === "slot") {
-    openModal("🎰 江戸前パチスロ（1回 5,000円）",
-      "<div style='text-align:center;'><div id='slot-reels' style='display:flex;justify-content:center;gap:12px;margin:12px 0;'>" +
-      renderSlotSymbolArt(0) + renderSlotSymbolArt(1) + renderSlotSymbolArt(2) + "</div>" +
-      "<button class='w-btn w-gold' style='font-size:1.1rem;padding:10px 26px;' " + (saveData.money < 5000 ? "disabled" : "") + " onclick='spinSushiSlot()'>🎰 レバーを叩く！(5,000円)</button></div>"
+    openModal("🎰 江戸前・超豪華パチスロ（1回 5,000円）",
+      "<div style='background:#1e1b18;border:4px solid #facc15;border-radius:14px;padding:16px;text-align:center;color:#fff;'>" +
+      "<div style='font-size:0.85rem;color:#fef08a;margin-bottom:8px;'>777揃いで <strong>200,000円</strong> / 黄金王冠揃いで <strong>80,000円</strong> / 大トロ揃いで <strong>30,000円</strong>！</div>" +
+      "<div id='slot-reels' style='display:flex;justify-content:center;gap:14px;margin:14px 0;'>" +
+      "<div style='background:#fff;border:3px solid #f59e0b;border-radius:12px;width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;'>7️⃣</div>" +
+      "<div style='background:#fff;border:3px solid #f59e0b;border-radius:12px;width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;'>👑</div>" +
+      "<div style='background:#fff;border:3px solid #f59e0b;border-radius:12px;width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;'>🍣</div></div>" +
+      "<div id='slot-msg' style='font-weight:bold;color:#4ade80;min-height:24px;margin-bottom:10px;'>レバーを叩いて大当たりを狙おう！</div>" +
+      "<button id='btn-spin-slot' class='w-btn w-gold' style='font-size:1.1rem;padding:10px 28px;' onclick='spinSushiSlot()'>🎰 レバーを叩く！(5,000円)</button></div>"
     );
     return;
   }
   if (type === "derby") {
-    openModal("🏇 江戸前寿司ダービー（1回 10,000円）",
-      "<p style='margin-bottom:10px;'>1着になるお寿司を予想しよう！的中すると<strong>配当 40,000円</strong>！</p>" +
-      "<div style='display:flex;gap:8px;flex-wrap:wrap;justify-content:center;'>" +
-      new Array("①大トロ号", "②サーモン号", "③黄金ウニ号", "④大ボタンエビ号").map((n, i) => "<button class='w-btn w-green' onclick='runSushiDerby(" + i + ",\"" + n + "\")'>" + n + "に賭ける</button>").join("") + "</div>"
+    const horses = new Array(
+      { name: "① 特上大トロ号", svg: "sushi_65", mult: "3.0倍" },
+      { name: "② 炙りサーモン号", svg: "sushi_46", mult: "3.5倍" },
+      { name: "③ 黄金バフンウニ号", svg: "sushi_64", mult: "4.0倍" },
+      { name: "④ 銀河大ボタンエビ号", svg: "sushi_84", mult: "5.0倍" }
+    );
+    const lanesHtml = horses.map((h, i) =>
+      "<div style='background:#14532d;border:2px solid #86efac;border-radius:8px;padding:6px 10px;margin-bottom:6px;position:relative;overflow:hidden;'>" +
+      "<div style='font-size:0.8rem;color:#fef08a;font-weight:bold;margin-bottom:2px;'>" + h.name + "（配当 " + h.mult + "）</div>" +
+      "<div style='height:54px;position:relative;border-bottom:2px dashed rgba(255,255,255,0.4);'>" +
+      "<div id='derby-runner-" + i + "' style='position:absolute;left:0px;top:-14px;transform:scale(0.62);transform-origin:left center;transition:left 0.12s linear;'>" + renderSushiPlateArt(h.svg, i + 1) + "</div>" +
+      "<div style='position:absolute;right:8px;top:14px;color:#facc15;font-weight:900;font-size:0.85rem;'>🏁 GOAL</div></div></div>"
+    ).join("");
+    const btnsHtml = horses.map((h, i) =>
+      "<button class='w-btn w-green' style='padding:7px 10px;font-size:0.82rem;' onclick='runSushiDerby(" + i + ")'>" + h.name + "に1万円賭ける</button>"
+    ).join("");
+    openModal("🏇 江戸前・寿司ダービー実況中継（1回 10,000円）",
+      "<div style='margin-bottom:10px;'>" + lanesHtml + "</div>" +
+      "<div id='derby-status' style='text-align:center;font-weight:bold;color:#b91c1c;margin-bottom:8px;'>出走するお寿司を選んでベットしよう！</div>" +
+      "<div style='display:flex;gap:6px;flex-wrap:wrap;justify-content:center;'>" + btnsHtml + "</div>"
     );
     return;
   }
@@ -229,30 +251,88 @@ function openFeature(type) {
 }
 
 function spinSushiSlot() {
-  if (saveData.money < 5000) return;
+  if (saveData.money < 5000) { alert("所持金が5,000円足りません！"); return; }
+  const btn = document.getElementById("btn-spin-slot");
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
   saveData.money -= 5000;
+  persist(false);
+
+  const icons = new Array("7️⃣", "👑", "🍣", "🦐", "💎");
   const r1 = Math.floor(Math.random() * 5), r2 = Math.floor(Math.random() * 5), r3 = Math.floor(Math.random() * 5);
-  document.getElementById("slot-reels").innerHTML = renderSlotSymbolArt(r1) + renderSlotSymbolArt(r2) + renderSlotSymbolArt(r3);
-  if (r1 === r2 && r2 === r3) {
-    const win = r1 === 0 ? 150000 : 50000;
-    saveData.money += win; SFX.win(); spawnParticles(new Array("#facc15", "#ef4444"), 45);
-    alert("🎉 777 大当たり！！ +" + win.toLocaleString() + "円 獲得！");
-  } else { SFX.miss(); }
-  persist(true);
+  const msgEl = document.getElementById("slot-msg");
+  if (msgEl) msgEl.textContent = "リール回転中……！";
+
+  let tick = 0;
+  const spinTimer = setInterval(() => {
+    tick++;
+    SFX.type();
+    const d1 = tick < 10 ? icons[tick % 5] : icons[r1];
+    const d2 = tick < 18 ? icons[(tick + 2) % 5] : icons[r2];
+    const d3 = tick < 26 ? icons[(tick + 4) % 5] : icons[r3];
+    const box = document.getElementById("slot-reels");
+    if (box) {
+      box.innerHTML = new Array(d1, d2, d3).map(ic =>
+        "<div style='background:#fff;border:3px solid #f59e0b;border-radius:12px;width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:2.7rem;box-shadow:inset 0 0 10px rgba(0,0,0,0.15);'>" + ic + "</div>"
+      ).join("");
+    }
+    if (tick >= 26) {
+      clearInterval(spinTimer);
+      if (btn) btn.disabled = false;
+      if (r1 === r2 && r2 === r3) {
+        const prizes = new Array(200000, 80000, 30000, 30000, 100000);
+        const win = prizes[r1] || 30000;
+        saveData.money += win; SFX.win();
+        spawnParticles(new Array("#facc15", "#ef4444", "#38bdf8"), 50);
+        if (msgEl) msgEl.textContent = "🎉 大当たり！！ +" + win.toLocaleString() + "円 獲得！！";
+      } else if (r1 === r2 || r2 === r3 || r1 === r3) {
+        saveData.money += 5000; SFX.eat();
+        if (msgEl) msgEl.textContent = "✨ リーチ賞！5,000円 キャッシュバック！";
+      } else {
+        SFX.miss();
+        if (msgEl) msgEl.textContent = "ハズレ…もう一回挑戦しよう！";
+      }
+      persist(true);
+    }
+  }, 65);
 }
 
-function runSushiDerby(pickIdx, pickName) {
+function runSushiDerby(pickIdx) {
   if (saveData.money < 10000) { alert("所持金が10,000円足りません！"); return; }
+  if (activeInterval) return;
   saveData.money -= 10000;
-  const winIdx = Math.floor(Math.random() * 4);
-  const names = new Array("①大トロ号", "②サーモン号", "③黄金ウニ号", "④大ボタンエビ号");
-  if (pickIdx === winIdx) {
-    saveData.money += 40000; SFX.win(); spawnParticles(new Array("#22c55e", "#facc15"), 40);
-    alert("🎉 1着は『" + names[winIdx] + "』！予想的中！ +40,000円 獲得！");
-  } else {
-    SFX.miss(); alert("残念！1着は『" + names[winIdx] + "』でした…");
-  }
-  persist(true);
+  persist(false);
+
+  const pos = new Array(0, 0, 0, 0);
+  const mults = new Array(3.0, 3.5, 4.0, 5.0);
+  const names = new Array("① 特上大トロ号", "② 炙りサーモン号", "③ 黄金バフンウニ号", "④ 銀河大ボタンエビ号");
+  const st = document.getElementById("derby-status");
+  if (st) st.textContent = "🎺 ファンファーレ！全お寿司一斉スタート！！";
+  SFX.win();
+
+  activeInterval = setInterval(() => {
+    let winner = -1;
+    for (let i = 0; i < 4; i++) {
+      pos[i] += 8 + Math.random() * 22;
+      const el = document.getElementById("derby-runner-" + i);
+      if (el) el.style.left = Math.min(340, pos[i]) + "px";
+      if (pos[i] >= 340 && winner === -1) winner = i;
+    }
+    if (winner !== -1) {
+      clearInterval(activeInterval);
+      activeInterval = null;
+      if (winner === pickIdx) {
+        const reward = Math.floor(10000 * mults[winner]);
+        saveData.money += reward; SFX.win();
+        spawnParticles(new Array("#22c55e", "#facc15"), 45);
+        if (st) st.textContent = "🎉 1着『" + names[winner] + "』！予想的中 ＋" + reward.toLocaleString() + "円 獲得！！";
+      } else {
+        SFX.miss();
+        if (st) st.textContent = "😢 1着は『" + names[winner] + "』でした…次は当てよう！";
+      }
+      persist(true);
+    }
+  }, 110);
 }
 
 updateAllUI();
