@@ -18,14 +18,14 @@ function checkSchoolTimeLock() {
   const mode = cloudCache.schoolLockMode || "auto";
   const ov = document.getElementById("lock-overlay");
   if (!ov) return;
-  const amIGodOnly = adminRole === "god" || (cloudCache.godUid && cloudCache.godUid === saveData.uid) || new URLSearchParams(window.location.search).get("owner") === "1";
-  if (mode === "force_off" || amIGodOnly) { ov.style.display = "none"; return; }
+  const amIGodOnly = !!localStorage.getItem("sushida3_local_admin_hash") || adminRole === "god" || (typeof saveData !== "undefined" && cloudCache.godUid && cloudCache.godUid === saveData.uid) || new URLSearchParams(window.location.search).get("owner") === "1";
+  if (mode === "force_off" || amIGodOnly) { ov.style.display = "none"; ov.style.pointerEvents = "none"; return; }
   if (mode === "force_on") {
     document.getElementById("lock-title").textContent = "最高権力者により緊急ロック中です";
     document.getElementById("lock-desc").textContent = "現在、最高権力者の設定によりプレイが一時停止されています。";
     const btn = ov.querySelector("button");
     if (btn) { btn.textContent = "👑 最高権力者専用・ロック解除"; btn.onclick = unlockOnlyForGod; }
-    ov.style.display = "flex"; return;
+    ov.style.display = "flex"; ov.style.pointerEvents = "auto"; return;
   }
   const jst = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
   const day = jst.getDay(), hm = jst.getHours() * 60 + jst.getMinutes();
@@ -48,8 +48,8 @@ function checkSchoolTimeLock() {
     document.getElementById("lock-desc").textContent = "平日の1〜6時間目は自動ロックされます（最高権力者のみ解除可能）。";
     const btn = ov.querySelector("button");
     if (btn) { btn.textContent = "👑 最高権力者専用・ロック解除"; btn.onclick = unlockOnlyForGod; }
-    ov.style.display = "flex";
-  } else { ov.style.display = "none"; }
+    ov.style.display = "flex"; ov.style.pointerEvents = "auto";
+  } else { ov.style.display = "none"; ov.style.pointerEvents = "none"; }
 }
 setInterval(checkSchoolTimeLock, 1000);
 
@@ -60,6 +60,7 @@ async function unlockOnlyForGod() {
   const h = await sha256(pass.trim());
   const lh = localStorage.getItem("sushida3_local_admin_hash");
   if ((cloudCache.adminHash && h === cloudCache.adminHash) || (lh && h === lh)) {
+    localStorage.setItem("sushida3_local_admin_hash", h);
     adminRole = "god";
     cloudCache.godUid = saveData.uid;
     await pushCloud(db => { db.godUid = saveData.uid; });
@@ -74,10 +75,11 @@ async function unlockOnlyForGod() {
 }
 
 function applyIncomingCloudEffects() {
+  if (typeof saveData === "undefined") return;
   const cloudUser = (cloudCache.users || {})[saveData.uid];
   if (cloudUser) {
     const newRole = cloudUser.role || "none";
-    const amIGod = adminRole === "god" || (cloudCache.godUid && cloudCache.godUid === saveData.uid) || new URLSearchParams(window.location.search).get("owner") === "1";
+    const amIGod = !!localStorage.getItem("sushida3_local_admin_hash") || adminRole === "god" || (cloudCache.godUid && cloudCache.godUid === saveData.uid) || new URLSearchParams(window.location.search).get("owner") === "1";
     if (!amIGod && newRole !== adminRole) {
       const prevRole = adminRole;
       adminRole = newRole;
@@ -151,7 +153,7 @@ async function pullCloud() {
       st.style.color = "#16a34a";
     }
     let banOv = document.getElementById("ban-overlay");
-    if ((cloudCache.banned || new Array()).includes(saveData.uid)) {
+    if (typeof saveData !== "undefined" && (cloudCache.banned || new Array()).includes(saveData.uid)) {
       if (!banOv) {
         banOv = document.createElement("div");
         banOv.id = "ban-overlay";
@@ -182,8 +184,153 @@ async function pushCloud(fn) {
   } catch (e) {}
 }
 setInterval(pullCloud, 3000);
-  <script src="bait.js"></script>
-  <script src="dungeon.js"></script>
-  <script src="fishing.js"></script>
-</body>
-</html>
+let soundOn = true, bgmOn = false, bgmTimer = null, bgmStep = 0;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, dur, vol = 0.07) {
+  if (!soundOn) return;
+  try {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+const SFX = {
+  type: () => playTone(680, "sine", 0.05, 0.06),
+  miss: () => playTone(140, "sawtooth", 0.14, 0.09),
+  eat:  () => { playTone(523, "triangle", 0.08); setTimeout(() => playTone(784, "triangle", 0.12), 60); },
+  win:  () => { playTone(880, "sine", 0.1); setTimeout(() => playTone(1318, "sine", 0.2), 80); }
+};
+function toggleSound() { soundOn = !soundOn; document.getElementById("btn-sound").textContent = soundOn ? "SE: ON" : "SE: OFF"; }
+function toggleBgm() {
+  bgmOn = !bgmOn; document.getElementById("btn-bgm").textContent = bgmOn ? "BGM: ON" : "BGM: OFF";
+  if (bgmOn) {
+    const scale = new Array(293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 523.25, 440.00);
+    bgmTimer = setInterval(() => {
+      if (!bgmOn) return;
+      try {
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(scale[bgmStep % scale.length], audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.03, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + 0.35);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.35); bgmStep++;
+      } catch (e) {}
+    }, 360);
+  } else { clearInterval(bgmTimer); }
+}
+
+const fxCanvas = document.getElementById("fx-canvas"), fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
+let particles = new Array();
+function resizeFx() { if (!fxCanvas) return; fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
+window.addEventListener("resize", resizeFx); resizeFx();
+function spawnParticles(colorList, count = 24) {
+  if (!fxCanvas) return;
+  const cx = fxCanvas.width / 2, cy = fxCanvas.height * 0.42;
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2, spd = 2 + Math.random() * 6;
+    particles.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 2, life: 32, col: colorList[i % colorList.length], size: 4 + Math.random() * 5 });
+  }
+}
+function loopFx() {
+  if (fxCtx && fxCanvas) {
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    particles = particles.filter(p => p.life > 0);
+    particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.life--; fxCtx.fillStyle = p.col; fxCtx.fillRect(p.x, p.y, p.size, p.size); });
+  }
+  requestAnimationFrame(loopFx);
+}
+loopFx();
+
+const SAVE_KEY = "sushida3_ultra_v3";
+const defaultSave = {
+  uid: "U_" + Math.random().toString(36).slice(2, 9).toUpperCase(),
+  name: "ゲスト_" + Math.floor(1000 + Math.random() * 9000),
+  pin: String(Math.floor(1000 + Math.random() * 9000)),
+  role: "none",
+  money: 10000, shopLv: 1, job: "apprentice",
+  jobExp: { apprentice: 0, fugu: 0, speed: 0, dragon: 0 },
+  skills: { atkUp: 0, timeUp: 0, goldUp: 0 },
+  rebirth: 0, totalTyped: 0, maxCombo: 0, dungeonFloor: 1, abyssFloor: 1,
+  bossCleared: new Array(false, false, false, false), taBest: 0,
+  fighters: new Array({ id: "f_init", name: "見習い寿司ファイター", rarity: "N", atk: 50, lv: 1 }),
+  baitCount: 0, customMenus: new Array(), interior: "標準の白木カウンター",
+  gachaBox: new Array(), titles: new Array("駆け出し板前"), activeTitle: "駆け出し板前",
+  dailyDone: false, pet: { name: "シャリわんこ", lv: 1, exp: 0 },
+  arenaRating: 1000, zukan: {}, unlockedTrophies: new Array()
+};
+let saveData = Object.assign({}, defaultSave, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}"));
+
+function persist(sync = false) {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  updateAllUI();
+  if (sync) {
+    pushCloud((db) => {
+      db.users = db.users || {};
+      const remote = db.users[saveData.uid];
+      if (remote && remote.adminEditedAt && remote.adminEditedAt !== saveData._lastAppliedEdit) {
+        saveData = Object.assign({}, saveData, remote, { _lastAppliedEdit: remote.adminEditedAt });
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+        updateAllUI();
+        return;
+      }
+      db.users[saveData.uid] = Object.assign({}, saveData, { role: (remote && remote.role) ? remote.role : (saveData.role || "none"), updatedAt: Date.now() });
+    });
+  }
+}
+function saveName() { saveData.name = document.getElementById("player-name").value.trim() || ("ゲスト_" + Math.floor(1000 + Math.random() * 9000)); persist(true); }
+function savePin() { saveData.pin = document.getElementById("player-pin").value.trim() || "0000"; persist(true); }
+
+async function loadFromCloudByPin() {
+  const targetName = (document.getElementById("player-name").value || "").trim();
+  const targetPin = (document.getElementById("player-pin").value || "").trim();
+  if (!targetName || !targetPin) { alert("復元したい「プレイヤー名」と「合言葉」を入力してから押してください！"); return; }
+  await pullCloud();
+  const users = Object.values(cloudCache.users || {});
+  const found = users.find(u => u.name === targetName && String(u.pin || "") === targetPin);
+  if (!found) { SFX.miss(); alert("一致するクラウドデータが見つかりませんでした。"); return; }
+  saveData = Object.assign({}, defaultSave, found);
+  localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  updateAllUI(); SFX.win();
+  alert("おかえりなさい " + saveData.name + " さん！クラウドからセーブデータを復元しました！");
+}
+
+const SHOPS = new Array(
+  { lv: 1, name: "屋台の寿司処", bonus: 0, cost: 0 }, { lv: 2, name: "商店街の回転寿司", bonus: 5, cost: 15000 },
+  { lv: 3, name: "駅前の人気寿司店", bonus: 10, cost: 40000 }, { lv: 4, name: "築地場外の老舗", bonus: 15, cost: 100000 },
+  { lv: 5, name: "銀座の高級カウンター", bonus: 20, cost: 250000 }, { lv: 6, name: "天空タワー展望寿司", bonus: 25, cost: 600000 },
+  { lv: 7, name: "海底竜宮城本店", bonus: 30, cost: 1500000 }, { lv: 8, name: "銀河宇宙ステーション本店", bonus: 35, cost: 3500000 }
+);
+const JOBS = {
+  apprentice: { name: "見習い板前", desc: "バランス型（売上+5%）", mul: 1.05, atk: 1.05, skillName: "一閃・三枚おろし" },
+  fugu:       { name: "精密のふぐ調理師", desc: "単価+25%", mul: 1.25, atk: 1.25, skillName: "猛毒テトロド斬り" },
+  speed:      { name: "神速の早握り職人", desc: "売上＆攻撃+40%", mul: 1.40, atk: 1.40, skillName: "音速百貫連打" },
+  dragon:     { name: "伝説の竜宮料理神", desc: "転生★1で解放（全能力+80%）", mul: 1.80, atk: 1.80, skillName: "竜宮海神の極み", reqRebirth: 1 }
+};
+
+function getDanRank() {
+  const t = saveData.totalTyped;
+  if (t >= 10000) return "★人間国宝・寿司神";
+  if (t >= 5000) return "名誉親方";
+  if (t >= 2000) return "特級職人";
+  if (t >= 500) return "一人前板前";
+  return "見習い";
+}
+function updateAllUI() {
+  const shop = SHOPS[saveData.shopLv - 1] || SHOPS[0], job = JOBS[saveData.job] || JOBS.apprentice;
+  const jLv = Math.floor((saveData.jobExp[saveData.job] || 0) / 100) + 1;
+  document.getElementById("player-name").value = saveData.name;
+  const pinEl = document.getElementById("player-pin");
+  if (pinEl) pinEl.value = saveData.pin || "";
+  document.getElementById("hdr-shop").textContent = "店舗Lv." + shop.lv + "『" + shop.name + "』（お皿単価 +" + shop.bonus + "%）";
+  document.getElementById("hdr-money").textContent = "所持金: " + saveData.money.toLocaleString() + " 円";
+  document.getElementById("hdr-rank").textContent = "段位: " + getDanRank();
+  document.getElementById("hdr-job").textContent = job.name + " Lv." + jLv;
+  document.getElementById("hdr-rebirth").textContent = "転生 ★" + saveData.rebirth + " (" + (1 + saveData.rebirth * 0.5).toFixed(1) + "倍)";
+}
+
+const SUSHI_DEX = new Array(
+  { id: "maguro", name: "本まぐろ", kana: "まぐろ", svg: "maguro", p: 180, plateTier: 1, tier: "easy" }
+);
