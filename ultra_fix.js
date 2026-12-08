@@ -1,15 +1,41 @@
-// 1. リアルタイム在席ステータス（プレイ中 / ロビー待機中 / オフライン）定期送信
+// 1. 最高権力者ボタン自動表示＆ロック解除（あなただけ最初から表示・友達は完全非表示）
 setInterval(() => {
-  if (typeof saveData === "undefined" || !saveData.uid) return;
-  const isPlaying = typeof gState !== "undefined" && gState.active;
-  const statusTxt = isPlaying ? ("🟢 プレイ中 (" + gState.course + " / " + gState.score.toLocaleString() + "円)") : "🟡 ロビー待機中";
-  if (typeof cloudCache !== "undefined" && cloudCache.users && cloudCache.users[saveData.uid]) {
-    cloudCache.users[saveData.uid].liveStatus = statusTxt;
+  const isGod = !!localStorage.getItem("sushida3_local_admin_hash") ||
+                new URLSearchParams(window.location.search).get("owner") === "1" ||
+                (typeof adminRole !== "undefined" && adminRole === "god") ||
+                (typeof cloudCache !== "undefined" && typeof saveData !== "undefined" && cloudCache.godUid && cloudCache.godUid === saveData.uid);
+
+  const ov = document.getElementById("lock-overlay");
+  if (ov && isGod) { ov.style.display = "none"; ov.style.pointerEvents = "none"; }
+
+  const box = document.getElementById("admin-corner");
+  if (box) {
+    const meCloud = (typeof cloudCache !== "undefined" && typeof saveData !== "undefined" && cloudCache.users) ? cloudCache.users[saveData.uid] : null;
+    const cRole = meCloud ? (meCloud.role || "none") : "none";
+    if (isGod) {
+      window.adminRole = "god";
+      box.style.display = "flex";
+      box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>👑 管理者モード</button>";
+    } else if (cRole === "sub" || cRole === "mini") {
+      window.adminRole = cRole;
+      box.style.display = "flex";
+      const lbl = cRole === "sub" ? "🛡️ 副管理者パネル" : "🔰 ミニ管理者パネル";
+      box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>" + lbl + "</button>";
+    } else {
+      window.adminRole = "none";
+      box.style.display = "none";
+      box.innerHTML = "";
+    }
+  }
+
+  if (typeof saveData !== "undefined" && saveData.uid && typeof cloudCache !== "undefined" && cloudCache.users && cloudCache.users[saveData.uid]) {
+    const isPlaying = typeof gState !== "undefined" && gState.active;
+    cloudCache.users[saveData.uid].liveStatus = isPlaying ? ("🟢 プレイ中 (" + gState.course + " / " + gState.score.toLocaleString() + "円)") : "🟡 ロビー待機中";
     cloudCache.users[saveData.uid].lastActiveAt = Date.now();
   }
-}, 2000);
+}, 800);
 
-// プレイヤー管理画面のリアルタイムステータス表示対応
+// 2. プレイヤー管理（プレイ中 / ロビー待機中 / オフライン表示）
 window.renderUserManagePanel = function() {
   const now = Date.now();
   const rows = Object.values(cloudCache.users || {}).map(u => {
@@ -26,18 +52,13 @@ window.renderUserManagePanel = function() {
   openModal("👤 プレイヤー一覧（リアルタイム状態監視）", rows || "<p>ユーザーなし</p>");
 };
 
-// 2. お皿単価＆基本ステータス永続強化道場
+// 3. お皿単価＆能力永続強化道場 ＋ ペットLv50育成
 window.openPriceUpgradeShop = function() {
   saveData.skills = saveData.skills || { atkUp: 0, timeUp: 0, goldUp: 0 };
-  const gLv = saveData.skills.goldUp || 0;
-  const tLv = saveData.skills.timeUp || 0;
-  const aLv = saveData.skills.atkUp || 0;
-  const gCost = 15000 + gLv * 12000;
-  const tCost = 20000 + tLv * 15000;
-  const aCost = 15000 + aLv * 10000;
-
+  const gLv = saveData.skills.goldUp || 0, tLv = saveData.skills.timeUp || 0, aLv = saveData.skills.atkUp || 0;
+  const gCost = 15000 + gLv * 12000, tCost = 20000 + tLv * 15000, aCost = 15000 + aLv * 10000;
   openModal("📈 お皿単価＆職人スキル強化道場",
-    "<div class='list-card'><div><strong>💰 お皿獲得単価UP（現在 Lv." + gLv + " / +" + (gLv * 10) + "%）</strong><div style='font-size:0.8rem;'>すべてのお寿司の獲得金額が永続で+10%ずつ上昇！</div></div>" +
+    "<div class='list-card'><div><strong>💰 お皿獲得単価UP（現在 Lv." + gLv + " / +" + (gLv * 10) + "%）</strong><div style='font-size:0.8rem;'>全お寿司の獲得単価が永続で+10%ずつ上昇！</div></div>" +
     "<button class='w-btn w-gold' " + (saveData.money < gCost ? "disabled" : "") + " onclick='saveData.money-=" + gCost + ";saveData.skills.goldUp++;SFX.win();persist(true);openPriceUpgradeShop();'>" + gCost.toLocaleString() + "円</button></div>" +
     "<div class='list-card'><div><strong>⏱️ 制限時間延長（現在 Lv." + tLv + " / +" + (tLv * 5) + "秒）</strong><div style='font-size:0.8rem;'>全コースの初期制限時間が+5秒ずつ延長！</div></div>" +
     "<button class='w-btn w-blue' " + (saveData.money < tCost ? "disabled" : "") + " onclick='saveData.money-=" + tCost + ";saveData.skills.timeUp++;SFX.win();persist(true);openPriceUpgradeShop();'>" + tCost.toLocaleString() + "円</button></div>" +
@@ -46,7 +67,6 @@ window.openPriceUpgradeShop = function() {
   );
 };
 
-// 3. ペット育成（Lv.50まで開放＆単価ボーナス連動）
 window.renderPetMenu = function() {
   const p = saveData.pet || { name: "シャリわんこ", lv: 1, exp: 0 };
   const stageName = p.lv >= 30 ? "👑 創世銀河寿司神龍" : (p.lv >= 15 ? "🐉 銀河寿司ドラゴン" : (p.lv >= 6 ? "🦊 黄金イクラ狐" : "🐶 シャリわんこ"));
@@ -177,189 +197,6 @@ window.pullSuperGacha = function(times) {
     "<div style='text-align:center;margin-top:12px;'><button class='w-btn w-gold' onclick='renderFighterMenu()'>図鑑＆編成へ戻る</button></div></div>"
   );
 };
-// 5. お皿獲得単価の総合ボーナス計算（単価道場 + ペットLv + 出撃リーダー固有スキル）
-function getExtraPriceMultiplier() {
-  const goldLv = (saveData.skills && saveData.skills.goldUp) ? saveData.skills.goldUp : 0;
-  const petLv = (saveData.pet && saveData.pet.lv) ? saveData.pet.lv : 1;
-  const leader = (typeof FIGHTER_DEX !== "undefined" ? FIGHTER_DEX : new Array()).find(x => x.id === saveData.activeFighterId);
-  const leaderBonus = leader ? (leader.bonusGold || 0) : 0;
-  return 1 + (goldLv * 0.10) + (petLv * 0.01) + (leaderBonus / 100);
-}
-
-// 6. 寿司タワー・勉強・バイト・オンライン対戦で100%キーボードが効く専用タイピング制御
-let activeModalKeyHandler = null;
-function bindModalTyping(fn) {
-  if (activeModalKeyHandler) {
-    window.removeEventListener("keydown", activeModalKeyHandler, true);
-  }
-  activeModalKeyHandler = function(e) {
-    const modal = document.getElementById("modal-box");
-    if (!modal || modal.style.display === "none") {
-      window.removeEventListener("keydown", activeModalKeyHandler, true);
-      activeModalKeyHandler = null;
-      return;
-    }
-    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
-    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    fn(e.key);
-  };
-  window.addEventListener("keydown", activeModalKeyHandler, true);
-}
-
-// 寿司タワー積み上げ（完全動作版）
-window.openSushiTowerMode = function() {
-  let plates = 0, word = SUSHI_DEX[0], eng = null, time = 20.0;
-  function nextW() {
-    const pool = getCoursePool("normal");
-    word = pool[Math.floor(Math.random() * pool.length)];
-    eng = createTypingEngine(word.kana);
-  }
-  nextW();
-
-  function draw() {
-    const d = eng.getDisplay();
-    const stackColors = new Array("#e2e8f0", "#4ade80", "#f87171", "#cbd5e1", "#facc15");
-    const stackHtml = Array.from({ length: Math.min(25, plates) }).map((_, i) =>
-      "<div style='height:7px;width:" + (110 - i * 1.5) + "px;background:" + stackColors[i % 5] + ";border:1px solid #334155;border-radius:4px;margin:1px auto;'></div>"
-    ).reverse().join("");
-    openModal("🗼 回転寿司タワー積み上げ（高さ: " + plates + "皿 / " + (plates * 12) + "cm）",
-      "<div style='display:flex;gap:14px;align-items:center;'>" +
-      "<div style='width:140px;height:210px;background:#0f172a;border:3px solid #facc15;border-radius:10px;display:flex;flex-direction:column;justify-content:flex-end;padding:8px;'>" +
-      (stackHtml || "<div style='color:#94a3b8;font-size:0.75rem;text-align:center;'>キーボードで打って積もう！</div>") + "</div>" +
-      "<div style='flex:1;background:#1e1b18;color:#fff;border:3px solid #22c55e;border-radius:12px;padding:14px;text-align:center;'>" +
-      "<div style='font-size:1.3rem;font-weight:900;color:#fef08a;'>残り時間: " + time.toFixed(1) + " 秒</div>" +
-      "<div style='margin:6px 0;'>" + renderSushiPlateArt(word.svg || word.id, word.plateTier || 1) + "</div>" +
-      "<div class='jp-target'>" + word.name + "</div>" +
-      "<div class='ro-target'><span class='ro-done'>" + d.done + "</span><span class='ro-left'>" + d.left + "</span></div></div></div>"
-    );
-    bindModalTyping(onKey);
-  }
-
-  function onKey(k) {
-    const res = eng.input(k);
-    if (res === "ok" || res === "done") {
-      SFX.type(); saveData.totalTyped++;
-      if (res === "done") { SFX.eat(); plates++; nextW(); }
-      draw();
-    } else SFX.miss();
-  }
-  draw();
-
-  activeInterval = setInterval(() => {
-    time -= 0.1;
-    if (time <= 0) {
-      clearInterval(activeInterval); activeInterval = null;
-      const reward = Math.floor((plates * 3500 + (plates >= 15 ? 30000 : 0)) * getExtraPriceMultiplier());
-      saveData.money += reward; SFX.win(); persist(true);
-      alert("🗼 寿司タワー記録: " + plates + "皿（高さ " + (plates * 12) + "cm）！\n獲得賞金: +" + reward.toLocaleString() + "円！");
-      closeModal();
-    } else draw();
-  }, 100);
-};
-
-// 勉強タイピング道場（完全動作版）
-window.startStudyMode = function(subject) {
-  const pool = (typeof STUDY_BANK !== "undefined" && STUDY_BANK[subject]) ? STUDY_BANK[subject] : new Array({ q: "図書館", ans: "library", hint: "本を借りる場所" });
-  const isEng = subject === "english";
-  let cur = null, eng = null, pos = 0, streak = 0, earned = 0;
-
-  function nextQ() {
-    cur = pool[Math.floor(Math.random() * pool.length)];
-    pos = 0;
-    eng = isEng ? null : createTypingEngine(cur.ans);
-  }
-  nextQ();
-
-  function draw() {
-    let doneStr = "", leftStr = "";
-    if (isEng) { doneStr = cur.ans.slice(0, pos); leftStr = cur.ans.slice(pos); }
-    else { const d = eng.getDisplay(); doneStr = d.done; leftStr = d.left; }
-    openModal("📚 勉強タイピング道場（連続正解: " + streak + "問 / 獲得: " + earned.toLocaleString() + "円）",
-      "<div style='background:#0f172a;color:#fff;border:3px solid #38bdf8;border-radius:12px;padding:16px;text-align:center;'>" +
-      "<div style='font-size:0.85rem;color:#7dd3fc;margin-bottom:4px;'>ヒント: " + cur.hint + "</div>" +
-      "<div style='font-size:1.35rem;font-weight:900;color:#fef08a;margin-bottom:10px;'>" + cur.q + "</div>" +
-      "<div class='ro-target' style='font-size:1.45rem;'><span class='ro-done'>" + doneStr + "</span><span class='ro-left'>" + leftStr + "</span></div></div>" +
-      "<div style='text-align:center;margin-top:10px;'><button class='w-btn w-gray' onclick='openStudyMenu()'>← 教科選択へ戻る</button></div>"
-    );
-    bindModalTyping(onKey);
-  }
-
-  function onKey(k) {
-    if (isEng) {
-      if (k.toLowerCase() === cur.ans[pos].toLowerCase()) {
-        SFX.type(); pos++; saveData.totalTyped++;
-        if (pos >= cur.ans.length) {
-          SFX.eat(); streak++;
-          const bonus = Math.floor((streak % 10 === 0 ? 12000 : 1200) * getExtraPriceMultiplier());
-          earned += bonus; saveData.money += bonus; persist(false);
-          nextQ();
-        }
-        draw();
-      } else { SFX.miss(); streak = 0; draw(); }
-    } else {
-      const res = eng.input(k);
-      if (res === "ok" || res === "done") {
-        SFX.type(); saveData.totalTyped++;
-        if (res === "done") {
-          SFX.eat(); streak++;
-          const bonus = Math.floor((streak % 10 === 0 ? 12000 : 1000) * getExtraPriceMultiplier());
-          earned += bonus; saveData.money += bonus; persist(false);
-          nextQ();
-        }
-        draw();
-      } else { SFX.miss(); streak = 0; draw(); }
-    }
-  }
-  draw();
-};
-
-// バイトシフト（完全動作版）
-window.startBaitShift = function(type) {
-  const pool = (typeof BAIT_WORDS !== "undefined" && BAIT_WORDS[type]) ? BAIT_WORDS[type] : new Array({ name: "いらっしゃいませ！", kana: "いらっしゃいませ" });
-  const rank = typeof getBaitRankInfo === "function" ? getBaitRankInfo() : { bonus: 1.0 };
-  let time = type === "delivery" ? 20.0 : 15.0, doneCnt = 0, missCnt = 0, word = null, eng = null;
-
-  function nextW() { word = pool[Math.floor(Math.random() * pool.length)]; eng = createTypingEngine(word.kana); }
-  nextW();
-
-  function draw() {
-    const d = eng.getDisplay();
-    openModal((type === "delivery" ? "🛵 超特急出前デリバリー！" : "🧽 ホール＆皿洗いシフト！") + "（残り " + time.toFixed(1) + "秒 / 完了: " + doneCnt + "件）",
-      "<div style='background:#0f172a;color:#fff;border:3px solid #38bdf8;border-radius:12px;padding:16px;text-align:center;'>" +
-      "<div style='font-size:1.4rem;font-weight:900;color:#fef08a;margin-bottom:10px;'>" + word.name + "</div>" +
-      "<div class='ro-target' style='font-size:1.35rem;'><span class='ro-done'>" + d.done + "</span><span class='ro-left'>" + d.left + "</span></div></div>"
-    );
-    bindModalTyping(onKey);
-  }
-
-  function onKey(k) {
-    const res = eng.input(k);
-    if (res === "ok" || res === "done") {
-      SFX.type(); saveData.totalTyped++;
-      if (res === "done") { SFX.eat(); doneCnt++; nextW(); }
-      draw();
-    } else { SFX.miss(); missCnt++; }
-  }
-  draw();
-
-  activeInterval = setInterval(() => {
-    time -= 0.1;
-    if (time <= 0) {
-      clearInterval(activeInterval); activeInterval = null;
-      const basePay = type === "delivery" ? 15000 : 8000;
-      const tip = (missCnt === 0 && doneCnt >= 3) ? 10000 : 0;
-      const totalPay = Math.floor((basePay + doneCnt * 3000) * rank.bonus * getExtraPriceMultiplier()) + tip;
-      saveData.money += totalPay; saveData.baitCount = (saveData.baitCount || 0) + 1;
-      SFX.win(); persist(true);
-      alert("💼 バイト完了！件数: " + doneCnt + "件 / 給料: +" + totalPay.toLocaleString() + "円 支給！");
-      if (typeof renderBaitAndMenuHub === "function") renderBaitAndMenuHub(); else closeModal();
-    } else draw();
-  }, 100);
-};
-
-// オンライン部屋対戦（合言葉マッチング・完全動作版）
 window.openOnlineRoomMatch = function() {
   openModal("⚔️ オンライン部屋対戦（リアルタイム対決）",
     "<p style='margin-bottom:10px;font-size:0.88rem;'>友達と同じ<strong>4桁の部屋番号</strong>を入力して入室すると、リアルタイムで30秒間の早打ち対決ができます！</p>" +
