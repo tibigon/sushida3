@@ -1,4 +1,4 @@
-// 1. 余計なミニゲームボタン（アクション遊技場・寿司タワー・サドンデス・釣り）を完全消去
+// 1. 余計なミニゲームボタンを完全消去
 setInterval(() => {
   ["btn-arcade-hub", "btn-tower", "btn-sudden", "btn-fishing"].forEach(id => {
     const el = document.getElementById(id);
@@ -12,7 +12,7 @@ setInterval(() => {
   });
 }, 300);
 
-// 2. 管理者ボタン押下後の邪魔な alert() ダイアログを廃止し、邪魔しないトースト通知に変更
+// 2. 管理者ボタン押下後の邪魔な alert() を廃止し、スマート通知に変更
 function showQuickToast(msg) {
   const t = document.createElement("div");
   t.textContent = msg;
@@ -86,7 +86,6 @@ window.renderUserManagePanel = async function() {
   }).join("");
   openModal("👤 プレイヤー一覧（リアルタイム状態監視）", rows || "<p>ユーザーなし</p>");
 };
-
 // 4. 超進化・本格5頭立て江戸前寿司ダービー（オッズ倍率・大逆転実況）
 window.openSuperSushiDerby = function() {
   const horses = [
@@ -179,10 +178,11 @@ window.runSuperSushiDerby = function(pickIdx, bet) {
   }, 100);
 };
 
+// 5. ガチャ種類を4部門に大幅増量
 window.openMultiGachaHub = function() {
   openModal("🎰 江戸前・4大召喚ガチャセンター",
     "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;'>" +
-    "<button class='w-btn w-gold' style='padding:14px;' onclick='renderHeirloomGachaHub()'>🏺 ① 伝説の家宝＆神具ガチャ<br><span style='font-size:0.78rem;'>(全15種・単価永続UP)</span></button>" +
+    "<button class='w-btn w-gold' style='padding:14px;' onclick='if(typeof renderHeirloomGachaHub===\"function\")renderHeirloomGachaHub();else renderGachaFeature();'>🏺 ① 伝説の家宝＆神具ガチャ<br><span style='font-size:0.78rem;'>(全15種・単価永続UP)</span></button>" +
     "<button class='w-btn w-red' style='padding:14px;' onclick='renderFighterMenu()'>🐉 ② 戦闘ファイター限界突破ガチャ<br><span style='font-size:0.78rem;'>(全16種・凸で上限Lv99)</span></button>" +
     "<button class='w-btn w-blue' style='padding:14px;' onclick='openSushiNetGacha()'>🍣 ③ 幻の高級寿司ネタ直出しガチャ<br><span style='font-size:0.78rem;'>(図鑑未所持ネタ＆熟練度★UP)</span></button>" +
     "<button class='w-btn w-purple' style='padding:14px;' onclick='openTitleAuraGacha()'>👑 ④ 伝説の称号＆二つ名ガチャ<br><span style='font-size:0.78rem;'>(全12種の激レア称号コレクション)</span></button></div>"
