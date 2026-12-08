@@ -1,10 +1,16 @@
-// 1. 余計なミニゲームボタン（アクション遊技場・寿司タワー）を完全消去
+// 1. 余計なミニゲームボタン（アクション遊技場・寿司タワー・サドンデス・釣り）を完全消去
 setInterval(() => {
   ["btn-arcade-hub", "btn-tower", "btn-sudden", "btn-fishing"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.remove();
   });
-}, 400);
+  document.querySelectorAll("button").forEach(b => {
+    const t = b.textContent || "";
+    if (t.includes("遊技場") || t.includes("寿司タワー") || t.includes("サドンデス") || t.includes("四天王ボス")) {
+      b.remove();
+    }
+  });
+}, 300);
 
 // 2. 管理者ボタン押下後の邪魔な alert() ダイアログを廃止し、邪魔しないトースト通知に変更
 function showQuickToast(msg) {
@@ -68,7 +74,7 @@ window.renderUserManagePanel = async function() {
   await pullCloud();
   const now = Date.now();
   const rows = Object.values(cloudCache.users || {}).map(u => {
-    const isBan = (cloudCache.banned || new Array()).includes(u.uid);
+    const isBan = (cloudCache.banned || []).includes(u.uid);
     const rb = u.role === "sub" ? "[🛡️副] " : (u.role === "mini" ? "[🔰ミニ] " : "");
     const diff = now - (u.lastActiveAt || u.updatedAt || 0);
     const badge = diff < 25000 ? (u.liveStatus || "🟡 ロビー待機中") : "⚫ オフライン（" + Math.floor(diff / 60000) + "分前）";
@@ -80,14 +86,15 @@ window.renderUserManagePanel = async function() {
   }).join("");
   openModal("👤 プレイヤー一覧（リアルタイム状態監視）", rows || "<p>ユーザーなし</p>");
 };
-// 4. 超進化・本格5頭立て江戸前寿司ダービー（オッズ倍率・大逆転実況・写真判定）
+
+// 4. 超進化・本格5頭立て江戸前寿司ダービー（オッズ倍率・大逆転実況）
 window.openSuperSushiDerby = function() {
   const horses = [
-    { name: "① 本命・大間本マグロ号",   svg: "sushi_65", mult: 2.0,  spd: 14, burst: 0.15 },
-    { name: "② 対抗・とろサーモン号",   svg: "sushi_46", mult: 3.2,  spd: 13, burst: 0.22 },
-    { name: "③ 単穴・黄金バフンウニ号", svg: "sushi_64", mult: 5.0,  spd: 12, burst: 0.30 },
-    { name: "④ 伏兵・松葉ガニ甲羅号",   svg: "sushi_87", mult: 8.5,  spd: 11, burst: 0.38 },
-    { name: "⑤ 大穴・銀河大ボタンエビ", svg: "sushi_84", mult: 15.0, spd: 10, burst: 0.48 }
+    { name: "① 本命・大間本マグロ号",   svg: "sushi_65", mult: 2.0 },
+    { name: "② 対抗・とろサーモン号",   svg: "sushi_46", mult: 3.2 },
+    { name: "③ 単穴・黄金バフンウニ号", svg: "sushi_64", mult: 5.0 },
+    { name: "④ 伏兵・松葉ガニ甲羅号",   svg: "sushi_87", mult: 8.5 },
+    { name: "⑤ 大穴・銀河大ボタンエビ", svg: "sushi_84", mult: 15.0 }
   ];
 
   const lanesHtml = horses.map((h, i) =>
@@ -172,7 +179,6 @@ window.runSuperSushiDerby = function(pickIdx, bet) {
   }, 100);
 };
 
-// 5. ガチャ種類を4部門（家宝神具・幻の寿司ネタ直出し・レア称号＆オーラ・ファイター限界突破）に大幅増量！
 window.openMultiGachaHub = function() {
   openModal("🎰 江戸前・4大召喚ガチャセンター",
     "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;'>" +
@@ -208,7 +214,10 @@ window.pullSushiNetBox = function(times) {
   }
   SFX.win(); spawnParticles(["#38bdf8", "#facc15"], 45); persist(true);
   showQuickToast("🍣 寿司ネタ " + times + "連獲得！図鑑ランクUP！");
-  openModal("🍣 寿司ネタガチャ獲得結果", "<div style='max-height:280px;overflow-y:auto;'>" + got.map(g => "<div class='list-card'><strong>" + g + "</strong></div>").join("") + "</div><div style='text-align:center;margin-top:10px;'><button class='w-btn w-blue' onclick='openSushiNetGacha()'>続けて引く</button></div>");
+  openModal("🍣 寿司ネタガチャ獲得結果",
+    "<div style='max-height:280px;overflow-y:auto;'>" + got.map(g => "<div class='list-card'><strong>" + g + "</strong></div>").join("") + "</div>" +
+    "<div style='text-align:center;margin-top:10px;'><button class='w-btn w-blue' onclick='openSushiNetGacha()'>続けて引く</button></div>"
+  );
 };
 
 window.openTitleAuraGacha = function() {
