@@ -9,17 +9,17 @@
 <body>
   <canvas id="fx-canvas"></canvas>
 
-  <div id="lock-overlay">
+  <div id="lock-overlay" style="display:none;pointer-events:none;">
     <div class="lock-box">
       <div class="lock-icon">🔒</div>
       <h1 id="lock-title">現在は授業時間中のためロックされています</h1>
-      <p id="lock-desc">平日の授業時間帯（1〜6時間目）は自動的にプレイが制限されます。休み時間または放課後にお楽しみください。</p>
-      <button class="w-btn w-gold" onclick="openAdminHub()">管理者解除メニュー</button>
+      <p id="lock-desc">平日の授業時間帯（1〜6時間目）は自動的にプレイが制限されます。</p>
+      <button class="w-btn w-gold" onclick="unlockOnlyForGod()">👑 最高権力者専用・ロック解除</button>
     </div>
   </div>
 
   <div class="noren-bar">
-    <div class="top-banner" id="top-banner">スプシ打3 ULTRA！リアルタイム同期・寿司ネタ30種・虹色家宝ガチャ＆王座アリーナ実装</div>
+    <div class="top-banner" id="top-banner">スプシ打3 ULTRA！リアルタイム同期・寿司ネタ100種・4大召喚ガチャ＆G1寿司ダービー実装</div>
   </div>
 
   <div class="wood-board">
@@ -47,7 +47,7 @@
         <input type="text" id="player-pin" class="name-input" placeholder="合言葉(4桁)" maxlength="8" style="width:125px;" onchange="savePin()">
         <button class="w-btn w-green" style="padding:7px 12px;" onclick="loadFromCloudByPin()">続きから読込</button>
         <button class="w-btn w-gold" style="padding:7px 12px;" onclick="openFeature('ranking')">ランキング</button>
-        <button class="w-btn w-blue" style="padding:7px 12px;" onclick="openFeature('zukan')">図鑑(30種)</button>
+        <button class="w-btn w-blue" style="padding:7px 12px;" onclick="openFeature('zukan')">図鑑(100種)</button>
       </div>
 
       <div class="play-mode-row">
@@ -64,25 +64,25 @@
       </div>
 
       <div class="btn-row">
-        <button class="w-btn w-purple" onclick="openFeature('dungeon')">竜宮ダンジョン(表100/裏200層)</button>
-        <button class="w-btn w-purple" onclick="openFeature('job')">職業チェンジ＆スキルツリー</button>
-        <button class="w-btn w-purple" onclick="openFeature('boss')">ボス4体＆タイムアタック</button>
+        <button class="w-btn w-purple" onclick="openFeature('dungeon')">竜宮ダンジョン＆深淵アビスRPG</button>
+        <button class="w-btn w-purple" onclick="openFeature('job')">職業チェンジ</button>
         <button class="w-btn w-red" onclick="openFeature('match')">オンライン部屋対戦</button>
+        <button class="w-btn w-amber" onclick="openPriceUpModal()">📈 単価＆攻撃UP(Lv1000)</button>
       </div>
 
       <div class="btn-row">
-        <button class="w-btn w-red" onclick="openFeature('fighter')">ファイターガチャ＆育成</button>
+        <button class="w-btn w-red" onclick="openFeature('fighter')">🐉 ファイター限界突破ガチャ</button>
         <button class="w-btn w-green" onclick="openFeature('shopUpgrade')">お店の拡張</button>
-        <button class="w-btn w-blue" onclick="openFeature('bait')">バイト＆新メニュー</button>
+        <button class="w-btn w-blue" onclick="openFeature('bait')">💼 放置バイト経営＆店内ライブ</button>
         <button class="w-btn w-amber" onclick="openFeature('interior')">ショップ＆模様替え</button>
       </div>
 
       <div class="btn-row">
-        <button class="w-btn w-purple" onclick="openFeature('gacha')">🎰 虹色召喚ガチャ＆家宝図鑑</button>
+        <button class="w-btn w-purple" onclick="openFeature('gacha')">🎰 4大召喚ガチャセンター</button>
         <button class="w-btn w-orange" onclick="openFeature('slot')">本格パチスロ</button>
-        <button class="w-btn w-green" onclick="openFeature('derby')">寿司ダービー</button>
+        <button class="w-btn w-green" onclick="openFeature('derby')">🏇 G1寿司ダービー</button>
         <button class="w-btn w-gray" onclick="openFeature('titles')">称号図鑑</button>
-        <button class="w-btn w-orange" onclick="openFeature('quest')">実績・転生・呪文</button>
+        <button class="w-btn w-orange" onclick="openFeature('quest')">転生(★100)＆ボーナス</button>
       </div>
     </div>
 
@@ -148,7 +148,7 @@
 
   <div class="bottom-corner-bar">
     <div class="corner-left">
-      <button class="corner-btn cb-cyan" onclick="openFeature('pet')">🐾 ペット育成</button>
+      <button class="corner-btn cb-cyan" onclick="openFeature('pet')">🐾 ペット育成(Lv99)</button>
       <button class="corner-btn cb-green" style="background:linear-gradient(135deg,#dc2626,#991b1b);" onclick="openFeature('arena')">⚔️ 寿司王座アリーナ</button>
     </div>
     <div class="corner-right" id="admin-corner" style="display:none;"></div>
@@ -169,8 +169,6 @@
   <script src="menu.js"></script>
   <script src="admin.js"></script>
   <script src="live.js"></script>
-  <script src="raid.js"></script>
-  <script src="world.js"></script>
   <script src="study.js"></script>
   <script src="bait.js"></script>
   <script src="dungeon.js"></script>
