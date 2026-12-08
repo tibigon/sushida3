@@ -1,4 +1,4 @@
-// 1. 余計なミニゲームボタンを完全消去
+// 1. 余計なミニゲームボタン（アクション遊技場・寿司タワー・サドンデス・釣り・ボス戦）を完全消去
 setInterval(() => {
   ["btn-arcade-hub", "btn-tower", "btn-sudden", "btn-fishing"].forEach(id => {
     const el = document.getElementById(id);
@@ -12,7 +12,7 @@ setInterval(() => {
   });
 }, 300);
 
-// 2. 管理者ボタン押下後の邪魔な alert() を廃止し、スマート通知に変更
+// 2. 管理者ボタン押下後の邪魔な alert() ダイアログを廃止し、スマート通知に変更
 function showQuickToast(msg) {
   const t = document.createElement("div");
   t.textContent = msg;
