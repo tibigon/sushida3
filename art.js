@@ -1,98 +1,65 @@
-function renderSushiPlateArt(type, plateTier = 0) {
+function renderSushiPlateArt(type, plateTier = 0, customSpec = null) {
   const palettes = new Array(
     { rim: "#f8fafc", inner: "#e2e8f0", stroke: "#94a3b8", glow: "none" },
     { rim: "#22c55e", inner: "#dcfce7", stroke: "#15803d", glow: "none" },
     { rim: "#ef4444", inner: "#fee2e2", stroke: "#b91c1c", glow: "none" },
-    { rim: "#cbd5e1", inner: "#f8fafc", stroke: "#475569", glow: "drop-shadow(0 0 6px rgba(148,163,184,0.8))" },
-    { rim: "#facc15", inner: "#fef9c3", stroke: "#b45309", glow: "drop-shadow(0 0 10px rgba(250,204,21,0.95))" }
+    { rim: "#cbd5e1", inner: "#f8fafc", stroke: "#475569", glow: "drop-shadow(0 0 6px rgba(148,163,184,0.85))" },
+    { rim: "#facc15", inner: "#fef9c3", stroke: "#b45309", glow: "drop-shadow(0 0 11px rgba(250,204,21,0.95))" }
   );
   const pl = palettes[plateTier] || palettes[0];
-  const uid = "g_" + Math.random().toString(36).slice(2, 6);
+  const uid = "s_" + Math.random().toString(36).slice(2, 6);
+  const spec = customSpec || { shape: "nigiri", c1: "#ef4444", c2: "#991b1b", stripe: "#ffe4e6", top: "" };
 
   const defs =
     "<defs>" +
-    "<radialGradient id='" + uid + "_shari' cx='40%' cy='35%' r='65%'><stop offset='0%' stop-color='#ffffff'/><stop offset='100%' stop-color='#e2e8f0'/></radialGradient>" +
-    "<linearGradient id='" + uid + "_maguro' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#ef4444'/><stop offset='50%' stop-color='#dc2626'/><stop offset='100%' stop-color='#991b1b'/></linearGradient>" +
-    "<linearGradient id='" + uid + "_otoro' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#fda4af'/><stop offset='50%' stop-color='#fb7185'/><stop offset='100%' stop-color='#f43f5e'/></linearGradient>" +
-    "<linearGradient id='" + uid + "_salmon' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#fdba74'/><stop offset='50%' stop-color='#fb923c'/><stop offset='100%' stop-color='#ea580c'/></linearGradient>" +
-    "<linearGradient id='" + uid + "_gold' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='#fef08a'/><stop offset='50%' stop-color='#facc15'/><stop offset='100%' stop-color='#ca8a04'/></linearGradient>" +
+    "<radialGradient id='" + uid + "_shari' cx='35%' cy='30%' r='70%'><stop offset='0%' stop-color='#ffffff'/><stop offset='100%' stop-color='#cbd5e1'/></radialGradient>" +
+    "<linearGradient id='" + uid + "_neta' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='" + spec.c1 + "'/><stop offset='100%' stop-color='" + spec.c2 + "'/></linearGradient>" +
     "</defs>";
 
   const plate =
-    "<ellipse cx='70' cy='76' rx='62' ry='18' fill='rgba(0,0,0,0.35)'/>" +
-    "<ellipse cx='70' cy='72' rx='60' ry='17' fill='" + pl.rim + "' stroke='" + pl.stroke + "' stroke-width='2.5'/>" +
-    "<ellipse cx='70' cy='70' rx='46' ry='11' fill='" + pl.inner + "' stroke='" + pl.stroke + "' stroke-width='1'/>";
+    "<ellipse cx='70' cy='78' rx='63' ry='17' fill='rgba(0,0,0,0.38)'/>" +
+    "<ellipse cx='70' cy='73' rx='61' ry='17' fill='" + pl.rim + "' stroke='" + pl.stroke + "' stroke-width='2.5'/>" +
+    "<ellipse cx='70' cy='71' rx='47' ry='11' fill='" + pl.inner + "' stroke='" + pl.stroke + "' stroke-width='1'/>";
 
   const shari =
-    "<rect x='38' y='48' width='64' height='22' rx='11' fill='url(#" + uid + "_shari)' stroke='#cbd5e1' stroke-width='1.5'/>" +
-    "<circle cx='50' cy='58' r='2' fill='#cbd5e1' opacity='0.6'/><circle cx='65' cy='61' r='2' fill='#cbd5e1' opacity='0.6'/><circle cx='82' cy='57' r='2' fill='#cbd5e1' opacity='0.6'/>";
+    "<rect x='36' y='48' width='68' height='22' rx='11' fill='url(#" + uid + "_shari)' stroke='#94a3b8' stroke-width='1.2'/>" +
+    "<circle cx='48' cy='58' r='1.8' fill='#94a3b8' opacity='0.6'/><circle cx='62' cy='62' r='1.8' fill='#94a3b8' opacity='0.6'/><circle cx='78' cy='57' r='1.8' fill='#94a3b8' opacity='0.6'/><circle cx='91' cy='61' r='1.8' fill='#94a3b8' opacity='0.6'/>";
 
-  const gunkan =
-    "<rect x='38' y='40' width='64' height='30' rx='8' fill='#1e293b' stroke='#0f172a' stroke-width='2'/>" +
-    "<line x1='38' y1='55' x2='102' y2='55' stroke='#334155' stroke-width='1.5'/>";
+  let body = "";
+  if (spec.shape === "maki") {
+    body =
+      "<g transform='translate(24,35)'><circle cx='22' cy='22' r='19' fill='#0f172a'/><circle cx='22' cy='22' r='14.5' fill='#fff'/><circle cx='22' cy='22' r='7' fill='url(#" + uid + "_neta)'/><circle cx='20' cy='20' r='2' fill='#fff' opacity='0.7'/></g>" +
+      "<g transform='translate(68,35)'><circle cx='22' cy='22' r='19' fill='#0f172a'/><circle cx='22' cy='22' r='14.5' fill='#fff'/><circle cx='22' cy='22' r='7' fill='url(#" + uid + "_neta)'/><circle cx='20' cy='20' r='2' fill='#fff' opacity='0.7'/></g>";
+  } else if (spec.shape === "gunkan") {
+    body =
+      "<rect x='36' y='40' width='68' height='30' rx='8' fill='#0f172a' stroke='#020617' stroke-width='2'/>" +
+      "<ellipse cx='70' cy='40' rx='31' ry='11' fill='url(#" + uid + "_neta)' stroke='" + spec.c2 + "' stroke-width='1.5'/>" +
+      "<circle cx='53' cy='39' r='4.5' fill='" + spec.c1 + "'/><circle cx='51' cy='37' r='1.5' fill='#fff'/>" +
+      "<circle cx='65' cy='37' r='4.5' fill='" + spec.c1 + "'/><circle cx='63' cy='35' r='1.5' fill='#fff'/>" +
+      "<circle cx='77' cy='38' r='4.5' fill='" + spec.c1 + "'/><circle cx='75' cy='36' r='1.5' fill='#fff'/>" +
+      "<circle cx='88' cy='40' r='4.5' fill='" + spec.c1 + "'/><circle cx='86' cy='38' r='1.5' fill='#fff'/>";
+  } else if (spec.shape === "ebi") {
+    body = shari +
+      "<path d='M28 49 Q68 23 106 46 L118 35 L113 52 L119 59 L101 51 Z' fill='url(#" + uid + "_neta)' stroke='" + spec.c2 + "' stroke-width='1.5'/>" +
+      "<path d='M46 39 L50 47 M62 37 L66 46 M78 38 L82 47' stroke='#fff' stroke-width='2.6' stroke-linecap='round'/>";
+  } else if (spec.shape === "tamago") {
+    body = shari +
+      "<rect x='30' y='33' width='80' height='19' rx='6' fill='url(#" + uid + "_neta)' stroke='" + spec.c2 + "' stroke-width='1.5'/>" +
+      "<rect x='63' y='32' width='14' height='38' rx='2' fill='#0f172a'/>";
+  } else {
+    body = shari +
+      "<path d='M26 49 Q70 21 114 49 Q108 57 70 52 Q32 57 26 49 Z' fill='url(#" + uid + "_neta)' stroke='" + spec.c2 + "' stroke-width='1.5'/>" +
+      (spec.stripe ? "<path d='M42 43 L58 35 M61 45 L77 35 M80 45 L95 37' stroke='" + spec.stripe + "' stroke-width='2.4' stroke-linecap='round' opacity='0.85'/>" : "") +
+      "<ellipse cx='58' cy='34' rx='14' ry='3' fill='#ffffff' opacity='0.35'/>";
+  }
 
-  let neta = "";
-  if (type === "tamago") {
-    neta = shari + "<rect x='32' y='34' width='76' height='18' rx='6' fill='url(#" + uid + "_gold)' stroke='#d97706' stroke-width='1.5'/>" +
-      "<rect x='63' y='33' width='14' height='37' rx='2' fill='#1e293b'/>";
-  } else if (type === "ika") {
-    neta = shari + "<path d='M32 46 Q70 28 108 46 Q104 54 70 50 Q36 54 32 46 Z' fill='#f8fafc' stroke='#cbd5e1' stroke-width='1.5'/>" +
-      "<path d='M48 41 L92 41 M54 45 L86 45' stroke='#94a3b8' stroke-width='1.2'/>";
-  } else if (type === "kappa" || type === "natto" || type === "tekka") {
-    const core = type === "kappa" ? "#22c55e" : (type === "natto" ? "#b45309" : "#dc2626");
-    neta = "<g transform='translate(28,36)'><circle cx='22' cy='22' r='18' fill='#1e293b'/><circle cx='22' cy='22' r='14' fill='#fff'/><circle cx='22' cy='22' r='6' fill='" + core + "'/></g>" +
-      "<g transform='translate(68,36)'><circle cx='22' cy='22' r='18' fill='#1e293b'/><circle cx='22' cy='22' r='14' fill='#fff'/><circle cx='22' cy='22' r='6' fill='" + core + "'/></g>";
-  } else if (type === "corn") {
-    neta = gunkan + "<ellipse cx='70' cy='40' rx='29' ry='9' fill='#fef08a'/>" +
-      "<circle cx='54' cy='39' r='4' fill='#facc15'/><circle cx='65' cy='37' r='4' fill='#eab308'/><circle cx='77' cy='38' r='4' fill='#facc15'/><circle cx='87' cy='40' r='4' fill='#eab308'/>";
-  } else if (type === "maguro" || type === "tyuutoro" || type === "ootoro" || type === "katsuo") {
-    const fill = type === "ootoro" ? "url(#" + uid + "_otoro)" : (type === "tyuutoro" ? "#f43f5e" : "url(#" + uid + "_maguro)");
-    neta = shari + "<path d='M30 48 Q70 24 110 48 Q106 56 70 52 Q34 56 30 48 Z' fill='" + fill + "' stroke='#881337' stroke-width='1.5'/>" +
-      "<path d='M44 43 L60 36 M62 45 L78 36 M80 45 L94 38' stroke='#ffe4e6' stroke-width='2.2' stroke-linecap='round' opacity='0.85'/>";
-  } else if (type === "salmon" || type === "aburi" || type === "salmon_avo") {
-    neta = shari + "<path d='M30 48 Q70 24 110 48 Q106 56 70 52 Q34 56 30 48 Z' fill='url(#" + uid + "_salmon)' stroke='#c2410c' stroke-width='1.5'/>" +
-      "<path d='M45 43 L60 36 M64 44 L79 36 M82 44 L95 38' stroke='#ffedd5' stroke-width='2.2' stroke-linecap='round'/>" +
-      (type === "salmon_avo" ? "<ellipse cx='70' cy='34' rx='16' ry='5' fill='#84cc16' stroke='#3f6212' stroke-width='1'/>" : "") +
-      (type === "aburi" ? "<path d='M40 38 Q70 30 100 38' stroke='#431407' stroke-width='3' stroke-dasharray='6 4'/>" : "");
-  }
-  return "<svg viewBox='0 0 140 96' width='140' height='96' style='filter:" + pl.glow + ";'>" + defs + plate + (neta || renderSushiNetaPart2(type, uid, shari, gunkan)) + "</svg>";
-}
-function renderSushiNetaPart2(type, uid, shari, gunkan) {
-  if (type === "ebi" || type === "amaebi") {
-    const isGod = type === "amaebi";
-    return (isGod ? "<circle cx='70' cy='45' r='42' fill='none' stroke='#facc15' stroke-width='2' stroke-dasharray='5 4'/>" : "") +
-      shari + "<path d='M32 48 Q68 25 104 46 L116 36 L112 52 L118 58 L100 50 Z' fill='" + (isGod ? "#fb7185" : "#f97316") + "' stroke='#9a3412' stroke-width='1.5'/>" +
-      "<path d='M48 39 L52 47 M64 37 L68 46 M80 38 L84 47' stroke='#fff' stroke-width='2.5'/>" +
-      (isGod ? "<circle cx='70' cy='24' r='5' fill='#fef08a'/>" : "");
-  } else if (type === "hamachi" || type === "engawa" || type === "tai" || type === "nodoguro") {
-    const col = type === "nodoguro" ? "#fda4af" : (type === "tai" ? "#fecdd3" : (type === "engawa" ? "#f1f5f9" : "#fed7aa"));
-    return shari + "<path d='M30 48 Q70 25 110 48 Q105 55 70 51 Q35 55 30 48 Z' fill='" + col + "' stroke='#94a3b8' stroke-width='1.5'/>" +
-      "<path d='M46 42 L94 42' stroke='#ef4444' stroke-width='2' opacity='0.6'/>";
-  } else if (type === "ikura") {
-    return gunkan + "<ellipse cx='70' cy='40' rx='30' ry='10' fill='#ea580c'/>" +
-      "<circle cx='50' cy='39' r='5' fill='#f97316'/><circle cx='48' cy='37' r='1.5' fill='#fff'/>" +
-      "<circle cx='61' cy='37' r='5' fill='#ea580c'/><circle cx='59' cy='35' r='1.5' fill='#fff'/>" +
-      "<circle cx='72' cy='38' r='5' fill='#f97316'/><circle cx='70' cy='36' r='1.5' fill='#fff'/>" +
-      "<circle cx='83' cy='37' r='5' fill='#ea580c'/><circle cx='81' cy='35' r='1.5' fill='#fff'/>" +
-      "<circle cx='91' cy='40' r='5' fill='#f97316'/><circle cx='89' cy='38' r='1.5' fill='#fff'/>";
-  } else if (type === "uni") {
-    return gunkan + "<ellipse cx='70' cy='38' rx='29' ry='12' fill='url(#" + uid + "_gold)' stroke='#b45309' stroke-width='1.5'/>" +
-      "<path d='M46 38 Q58 30 70 38 Q82 30 94 38' stroke='#d97706' stroke-width='2' fill='none'/>" +
-      "<circle cx='58' cy='35' r='1.5' fill='#92400e'/><circle cx='70' cy='34' r='1.5' fill='#92400e'/><circle cx='82' cy='35' r='1.5' fill='#92400e'/>";
-  } else if (type === "kanimiso" || type === "yukke" || type === "negitoro") {
-    const c = type === "kanimiso" ? "#65a30d" : (type === "yukke" ? "#dc2626" : "#fb7185");
-    return gunkan + "<ellipse cx='70' cy='40' rx='29' ry='10' fill='" + c + "'/>" +
-      (type === "yukke" ? "<circle cx='70' cy='37' r='7' fill='#facc15' stroke='#ca8a04' stroke-width='1'/>" : "<circle cx='70' cy='37' r='5' fill='#22c55e'/>");
-  } else if (type === "unagi" || type === "anago") {
-    return shari + "<path d='M24 48 Q70 22 116 48 Q110 56 70 52 Q30 56 24 48 Z' fill='#78350f' stroke='#451a03' stroke-width='2'/>" +
-      "<path d='M42 40 L98 40 M50 45 L90 45' stroke='#f59e0b' stroke-width='2'/>";
-  } else if (type === "kani" || type === "hotate") {
-    return shari + "<ellipse cx='70' cy='42' rx='36' ry='12' fill='" + (type === "kani" ? "#fecdd3" : "#f8fafc") + "' stroke='#e11d48' stroke-width='1.5'/>";
-  } else if (type === "menegi") {
-    return shari + "<rect x='36' y='34' width='68' height='16' rx='6' fill='#4ade80' stroke='#15803d' stroke-width='1.5'/>" +
-      "<rect x='64' y='33' width='12' height='37' fill='#1e293b'/>";
-  }
-  return shari + "<ellipse cx='70' cy='43' rx='35' ry='11' fill='#fb7185'/>";
+  let deco = "";
+  if (spec.top === "aburi") deco = "<path d='M36 38 Q70 29 104 38' stroke='#431407' stroke-width='3.5' stroke-dasharray='7 4'/>";
+  if (spec.top === "negi") deco = "<circle cx='70' cy='34' r='6' fill='#22c55e' stroke='#15803d' stroke-width='1.5'/><circle cx='65' cy='32' r='3' fill='#86efac'/>";
+  if (spec.top === "gold") deco = "<circle cx='70' cy='26' r='5' fill='#fef08a' stroke='#eab308' stroke-width='1.5'/><circle cx='70' cy='45' r='44' fill='none' stroke='#facc15' stroke-width='1.8' stroke-dasharray='5 4'/>";
+  if (spec.top === "egg") deco = "<circle cx='70' cy='36' r='7' fill='#facc15' stroke='#ca8a04' stroke-width='1.5'/>";
+
+  return "<svg viewBox='0 0 140 96' width='140' height='96' style='filter:" + pl.glow + ";'>" + defs + plate + body + deco + "</svg>";
 }
 function renderFighterArt(id) {
   if (id === "f_dragon") {
