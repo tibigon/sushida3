@@ -2,14 +2,16 @@ let casinoState = { lastRouletteId: "", lastThemeId: "" };
 
 function initCasinoUI() {
   const leftCorner = document.querySelector(".corner-left");
-  if (leftCorner && !document.getElementById("btn-sudden")) {
+  const oldBtn = document.getElementById("btn-sudden");
+  if (oldBtn) oldBtn.remove();
+  if (leftCorner && !document.getElementById("btn-tower")) {
     const b = document.createElement("button");
-    b.id = "btn-sudden";
+    b.id = "btn-tower";
     b.className = "corner-btn cb-gold";
-    b.style.background = "linear-gradient(135deg,#b91c1c,#f59e0b)";
+    b.style.background = "linear-gradient(135deg,#059669,#f59e0b)";
     b.style.color = "#fff";
-    b.textContent = "💀 サドンデス王座戦";
-    b.onclick = openSuddenDeathMode;
+    b.textContent = "🗼 寿司タワー積み上げ";
+    b.onclick = openSushiTowerMode;
     leftCorner.appendChild(b);
   }
   const modalBody = document.getElementById("modal-body");
@@ -20,7 +22,7 @@ function initCasinoUI() {
       const b1 = document.createElement("button");
       b1.id = "adm-casino-roulette";
       b1.className = "w-btn w-gold";
-      b1.style.cssText = "padding:12px 10px;font-size:0.9rem;";
+      b1.style.cssText = "padding:11px 8px;font-size:0.88rem;";
       b1.textContent = "🎡 全員大回転ルーレット";
       b1.onclick = triggerServerRoulette;
       grid.appendChild(b1);
@@ -28,7 +30,7 @@ function initCasinoUI() {
       const b2 = document.createElement("button");
       b2.id = "adm-casino-theme";
       b2.className = "w-btn w-purple";
-      b2.style.cssText = "padding:12px 10px;font-size:0.9rem;";
+      b2.style.cssText = "padding:11px 8px;font-size:0.88rem;";
       b2.textContent = "🎨 全画面テーマジャック";
       b2.onclick = openThemeJackMenu;
       grid.appendChild(b2);
@@ -36,24 +38,30 @@ function initCasinoUI() {
   }
 }
 
-function openSuddenDeathMode() {
-  let streak = 0, word = SUSHI_DEX[0], eng = null, time = 10.0;
+function openSushiTowerMode() {
+  let plates = 0, word = SUSHI_DEX[0], eng = null, time = 20.0;
   function nextW() {
-    const pool = getCoursePool(streak >= 10 ? "god" : (streak >= 5 ? "hard" : "normal"));
+    const pool = getCoursePool("normal");
     word = pool[Math.floor(Math.random() * pool.length)];
     eng = createTypingEngine(word.kana);
-    time = Math.max(3.5, 10.0 - streak * 0.35);
   }
   nextW();
 
   function draw() {
     const d = eng.getDisplay();
-    openModal("💀 1ミス即敗退・サドンデス王座決定戦（連続撃破: " + streak + "皿）",
-      "<div style='background:#450a0a;color:#fef08a;border:3px solid #ef4444;border-radius:12px;padding:14px;text-align:center;'>" +
-      "<div style='font-size:1.1rem;font-weight:bold;color:#fca5a5;'>⚠️ 1回でもタイプミス、または時間切れで即終了！</div>" +
-      "<div style='font-size:1.6rem;font-weight:900;margin:6px 0;'>制限時間: " + time.toFixed(1) + " 秒</div>" +
-      "<div class='jp-target' style='margin-top:8px;'>" + word.name + "</div>" +
-      "<div class='ro-target'><span class='ro-done'>" + d.done + "</span><span class='ro-left'>" + d.left + "</span></div></div>"
+    const stackColors = new Array("#e2e8f0", "#4ade80", "#f87171", "#cbd5e1", "#facc15");
+    const stackHtml = Array.from({ length: Math.min(25, plates) }).map((_, i) =>
+      "<div style='height:7px;width:" + (110 - i * 1.5) + "px;background:" + stackColors[i % 5] + ";border:1px solid #334155;border-radius:4px;margin:1px auto;'></div>"
+    ).reverse().join("");
+    openModal("🗼 回転寿司タワー積み上げチャレンジ（高さ: " + plates + "皿 / " + (plates * 12) + "cm）",
+      "<div style='display:flex;gap:14px;align-items:center;'>" +
+      "<div style='width:140px;height:210px;background:#0f172a;border:3px solid #facc15;border-radius:10px;display:flex;flex-direction:column;justify-content:flex-end;padding:8px;'>" +
+      (stackHtml || "<div style='color:#94a3b8;font-size:0.75rem;text-align:center;'>お皿を積もう！</div>") + "</div>" +
+      "<div style='flex:1;background:#1e1b18;color:#fff;border:3px solid #22c55e;border-radius:12px;padding:14px;text-align:center;'>" +
+      "<div style='font-size:1.3rem;font-weight:900;color:#fef08a;'>残り時間: " + time.toFixed(1) + " 秒</div>" +
+      "<div style='margin:6px 0;'>" + renderSushiPlateArt(word.svg || word.id, word.plateTier || 1) + "</div>" +
+      "<div class='jp-target'>" + word.name + "</div>" +
+      "<div class='ro-target'><span class='ro-done'>" + d.done + "</span><span class='ro-left'>" + d.left + "</span></div></div></div>"
     );
   }
   draw();
@@ -62,28 +70,20 @@ function openSuddenDeathMode() {
     const res = eng.input(k);
     if (res === "ok" || res === "done") {
       SFX.type(); saveData.totalTyped++;
-      if (res === "done") { SFX.eat(); streak++; nextW(); }
+      if (res === "done") { SFX.eat(); plates++; nextW(); }
       draw();
-    } else {
-      endSudden("タイプミスで敗退！");
-    }
+    } else SFX.miss();
   };
-
-  function endSudden(reason) {
-    clearInterval(activeInterval); activeInterval = null; battleHook = null;
-    SFX.miss();
-    const reward = streak * streak * 2500;
-    saveData.money += reward;
-    if (streak >= 15 && !saveData.titles.includes("無敗のサドンデス神")) saveData.titles.push("無敗のサドンデス神");
-    persist(true);
-    alert("💀 " + reason + "\n連続撃破記録: " + streak + "皿！\n獲得賞金: +" + reward.toLocaleString() + "円！");
-    closeModal();
-  }
 
   activeInterval = setInterval(() => {
     time -= 0.1;
-    if (time <= 0) endSudden("時間切れで敗退！");
-    else draw();
+    if (time <= 0) {
+      clearInterval(activeInterval); activeInterval = null; battleHook = null;
+      const reward = plates * 3000 + (plates >= 15 ? 30000 : 0);
+      saveData.money += reward; SFX.win(); persist(true);
+      alert("🗼 寿司タワー記録: " + plates + "皿（高さ " + (plates * 12) + "cm）！\n獲得賞金: +" + reward.toLocaleString() + "円！");
+      closeModal();
+    } else draw();
   }, 100);
 }
 async function triggerServerRoulette() {
