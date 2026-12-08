@@ -1,4 +1,4 @@
-let liveSyncState = { seenChatIds: new Set(), lastDropId: "", lastFreezeId: "", freezeUntil: 0, lastBrId: "", lastAucId: "", lastVoiceSpeakId: "" };
+let liveSyncState = { seenChatIds: new Set(), lastDropId: "", lastFreezeId: "", freezeUntil: 0, lastBrId: "", lastVoiceSpeakId: "" };
 
 function speakJapanese(text) {
   try {
@@ -13,6 +13,8 @@ function speakJapanese(text) {
 }
 
 function initLiveFeatures() {
+  const oldAuc = document.getElementById("btn-auction");
+  if (oldAuc) oldAuc.remove();
   const leftCorner = document.querySelector(".corner-left");
   if (leftCorner && !document.getElementById("btn-danmaku")) {
     const b1 = document.createElement("button");
@@ -20,11 +22,6 @@ function initLiveFeatures() {
     b1.style.background = "linear-gradient(135deg,#ec4899,#be185d)";
     b1.textContent = "💬 弾幕チャット"; b1.onclick = openDanmakuChat;
     leftCorner.appendChild(b1);
-
-    const b3 = document.createElement("button");
-    b3.id = "btn-auction"; b3.className = "corner-btn cb-gold";
-    b3.textContent = "🔨 ライブ競り"; b3.onclick = openLiveAuction;
-    leftCorner.appendChild(b3);
   }
 }
 
@@ -74,51 +71,6 @@ function spawnDanmakuText(msg) {
   requestAnimationFrame(() => { el.style.transform = "translateX(-145vw)"; });
   setTimeout(() => el.remove(), 6100);
 }
-
-async function openLiveAuction() {
-  openModal("🔨 江戸前・黄金マグロ初競りライブオークション", "<p>オークション会場に接続中...</p>");
-  function drawAuc() {
-    const auc = cloudCache.liveAuction;
-    const now = Date.now();
-    if (!auc || now > auc.endTime) {
-      const b = document.getElementById("modal-body");
-      if (b) b.innerHTML = "<p style='margin-bottom:10px;'>現在開催中のオークションはありません。</p>" +
-        "<button class='w-btn w-gold' onclick='startNewAuction()'>🔨 10,000円から初競りを開催する！</button>" +
-        (auc && auc.topBidder ? "<div style='margin-top:12px;background:#fef3c7;padding:10px;border-radius:8px;'>前回落札者: <strong>" + auc.topBidder + "</strong> (" + Number(auc.price).toLocaleString() + "円)</div>" : "");
-      return;
-    }
-    const rem = Math.max(0, (auc.endTime - now) / 1000).toFixed(1);
-    const nextBid = Number(auc.price) + 10000;
-    const b = document.getElementById("modal-body");
-    if (b) b.innerHTML =
-      "<div style='background:#1e1b18;color:#fff;border:3px solid #facc15;border-radius:12px;padding:14px;text-align:center;'>" +
-      "<div style='font-size:1.1rem;color:#fef08a;font-weight:bold;'>🏆 出品物：『伝説の黄金大トロ（全お皿単価+50%パス）』</div>" +
-      "<div style='font-size:2rem;font-weight:900;color:#4ade80;margin:8px 0;'>現在価格: " + Number(auc.price).toLocaleString() + " 円</div>" +
-      "<div style='margin-bottom:8px;'>最高入札者: <strong>" + (auc.topBidder || "なし") + "</strong> | 残り <strong>" + rem + "秒</strong></div>" +
-      "<button class='w-btn w-red' style='font-size:1.05rem;padding:10px 24px;' " + (saveData.money < nextBid ? "disabled" : "") + " onclick='bidLiveAuction(" + nextBid + ")'>🔨 " + nextBid.toLocaleString() + " 円で入札する！</button></div>";
-  }
-  drawAuc();
-  activeInterval = setInterval(drawAuc, 500);
-}
-async function startNewAuction() {
-  await pushCloud((db) => {
-    db.liveAuction = { id: "A_" + Date.now(), price: 10000, topBidder: "", topUid: "", endTime: Date.now() + 25000, paid: false };
-  });
-  SFX.win(); openLiveAuction();
-}
-async function bidLiveAuction(amt) {
-  if (saveData.money < amt) return;
-  await pushCloud((db) => {
-    if (db.liveAuction && Date.now() < db.liveAuction.endTime && amt > db.liveAuction.price) {
-      db.liveAuction.price = amt;
-      db.liveAuction.topBidder = saveData.name;
-      db.liveAuction.topUid = saveData.uid;
-      db.liveAuction.endTime = Math.max(db.liveAuction.endTime, Date.now() + 7000);
-    }
-  });
-  SFX.eat(); openLiveAuction();
-}
-
 function startBattleRoyaleClient(br) {
   let myScore = 0, word = SUSHI_DEX[0], eng = null;
   function nextW() { const pool = getCoursePool("normal"); word = pool[Math.floor(Math.random() * pool.length)]; eng = createTypingEngine(word.kana); }
@@ -175,15 +127,12 @@ window.addEventListener("keydown", (e) => {
 
 setInterval(() => {
   initLiveFeatures();
-
   const logs = cloudCache.chatLogs || new Array();
   const now = Date.now();
   logs.forEach(c => {
     if (c && c.id && !liveSyncState.seenChatIds.has(c.id)) {
       liveSyncState.seenChatIds.add(c.id);
-      if (now - (c.time || 0) < 20000) {
-        spawnDanmakuText(c.text);
-      }
+      if (now - (c.time || 0) < 20000) spawnDanmakuText(c.text);
     }
   });
   const logBox = document.getElementById("chat-log-box");
@@ -191,7 +140,6 @@ setInterval(() => {
     logBox.innerHTML = logs.slice(-8).map(c => "<div style='padding:3px 0;border-bottom:1px dashed #e2e8f0;'>" + c.text + "</div>").join("");
     logBox.scrollTop = logBox.scrollHeight;
   }
-
   const gv = cloudCache.godVoice;
   if (gv && gv.id && gv.id !== liveSyncState.lastVoiceSpeakId && (now - gv.time < 15000)) {
     liveSyncState.lastVoiceSpeakId = gv.id;
@@ -225,13 +173,5 @@ setInterval(() => {
     liveSyncState.lastBrId = br.id;
     speakJapanese("緊急開催！全員参加のリアルタイム寿司バトルロワイヤル開始！");
     startBattleRoyaleClient(br);
-  }
-  const auc = cloudCache.liveAuction;
-  if (auc && auc.topUid === saveData.uid && now > auc.endTime && !auc.paid) {
-    auc.paid = true;
-    saveData.money = Math.max(0, saveData.money - Number(auc.price));
-    saveData.titles.push("黄金大トロ落札王");
-    persist(true); SFX.win();
-    alert("🎉 黄金マグロ初競りを " + Number(auc.price).toLocaleString() + "円で落札しました！称号『黄金大トロ落札王』獲得！");
   }
 }, 800);
