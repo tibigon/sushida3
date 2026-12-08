@@ -392,3 +392,86 @@ openFeature = function(type) {
   }
   _origOpenFeatureRpg(type);
 };
+// 1. 寿司タワーボタンを画面から完全削除
+setInterval(() => {
+  const tw = document.getElementById("btn-tower");
+  if (tw) tw.remove();
+}, 500);
+
+// 2. メニューの「虹色召喚ガチャ」ボタンも新・全16種限界突破ガチャに直結
+const _prevOpenFeature = openFeature;
+openFeature = function(type) {
+  if (type === "gacha" || type === "fighter") {
+    renderFighterMenu();
+    return;
+  }
+  _prevOpenFeature(type);
+};
+
+// 3. 勉強タイピング道場（4教科）を100%確実にタイピングできる直接入力エンジンに刷新
+window.startStudyMode = function(subject) {
+  const pool = (typeof STUDY_BANK !== "undefined" && STUDY_BANK[subject]) ? STUDY_BANK[subject] : new Array(
+    { q: "図書館 (l______)", ans: "library", hint: "本を借りる場所" },
+    { q: "環境 (e__________)", ans: "environment", hint: "自然や周りの状況" }
+  );
+  const isEng = subject === "english";
+  let cur = null, eng = null, pos = 0, streak = 0, earned = 0;
+
+  function nextQ() {
+    cur = pool[Math.floor(Math.random() * pool.length)];
+    pos = 0;
+    eng = isEng ? null : createTypingEngine(cur.ans);
+  }
+  nextQ();
+
+  function draw() {
+    let doneStr = "", leftStr = "";
+    if (isEng) {
+      doneStr = cur.ans.slice(0, pos);
+      leftStr = cur.ans.slice(pos);
+    } else {
+      const d = eng.getDisplay();
+      doneStr = d.done;
+      leftStr = d.left;
+    }
+    document.getElementById("modal-title").textContent = "📚 勉強タイピング道場（連続正解: " + streak + "問 / 獲得: " + earned.toLocaleString() + "円）";
+    document.getElementById("modal-body").innerHTML =
+      "<div style='background:#0f172a;color:#fff;border:3px solid #38bdf8;border-radius:12px;padding:16px;text-align:center;'>" +
+      "<div style='font-size:0.85rem;color:#7dd3fc;margin-bottom:4px;'>ヒント: " + cur.hint + "</div>" +
+      "<div style='font-size:1.45rem;font-weight:900;color:#fef08a;margin-bottom:10px;'>" + cur.q + "</div>" +
+      "<div class='ro-target' style='font-size:1.6rem;letter-spacing:2px;'><span class='ro-done'>" + doneStr + "</span><span class='ro-left'>" + leftStr + "</span></div>" +
+      "<div style='font-size:0.78rem;color:#94a3b8;margin-top:8px;'>※半角英数モードでキーボードをそのまま打ってください</div></div>" +
+      "<div style='text-align:center;margin-top:10px;'><button class='w-btn w-gray' onclick='window._rpgKeyFn=null;openStudyMenu()'>← 教科選択へ戻る</button></div>";
+    document.getElementById("modal-box").style.display = "flex";
+  }
+
+  window._rpgKeyFn = function(k) {
+    if (isEng) {
+      if (k.toLowerCase() === cur.ans[pos].toLowerCase()) {
+        SFX.type(); pos++; saveData.totalTyped++;
+        if (pos >= cur.ans.length) {
+          SFX.eat(); streak++;
+          const bonus = Math.floor((streak % 10 === 0 ? 15000 : 1500) * getAllPlayerBonusMultiplier());
+          earned += bonus; saveData.money += bonus; persist(false);
+          spawnParticles(new Array("#38bdf8", "#facc15"), 25);
+          nextQ();
+        }
+        draw();
+      } else { SFX.miss(); streak = 0; draw(); }
+    } else {
+      const res = eng.input(k);
+      if (res === "ok" || res === "done") {
+        SFX.type(); saveData.totalTyped++;
+        if (res === "done") {
+          SFX.eat(); streak++;
+          const bonus = Math.floor((streak % 10 === 0 ? 15000 : 1200) * getAllPlayerBonusMultiplier());
+          earned += bonus; saveData.money += bonus; persist(false);
+          spawnParticles(new Array("#38bdf8", "#facc15"), 25);
+          nextQ();
+        }
+        draw();
+      } else { SFX.miss(); streak = 0; draw(); }
+    }
+  };
+  draw();
+};
