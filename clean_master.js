@@ -717,3 +717,206 @@ setInterval(() => {
     leftCorner.appendChild(b);
   }
 }, 1000);
+// 1. 「🟢 プレイ中 / 🟡 オンライン / ⚫ オフライン」を画面状態から100%確実に判定＆同期
+function getMyExactLiveStatus() {
+  const gs = document.getElementById("game-screen");
+  if (gs && gs.style.display !== "none") {
+    const sc = document.getElementById("hud-score") ? document.getElementById("hud-score").textContent : "0";
+    return "🟢 プレイ中（回転寿司本番 / " + sc + "円）";
+  }
+  const mb = document.getElementById("modal-box");
+  const mt = document.getElementById("modal-title");
+  if (mb && mb.style.display !== "none" && mt) {
+    const title = mt.textContent || "";
+    if (title.includes("アビス") || title.includes("ダンジョン")) return "🟢 プレイ中（ダンジョン＆アビスRPG）";
+    if (title.includes("実力テスト")) return "🟢 プレイ中（実力テスト受験中）";
+    if (title.includes("ダービー")) return "🟢 プレイ中（G1寿司ダービー）";
+    if (title.includes("オンライン部屋")) return "🟢 プレイ中（オンライン対戦中）";
+  }
+  return "🟡 オンライン（ロビー待機中）";
+}
+
+setInterval(() => {
+  if (typeof saveData === "undefined" || !saveData.uid) return;
+  const st = getMyExactLiveStatus();
+  pushCloud(db => {
+    db.users = db.users || {};
+    const cur = db.users[saveData.uid] || {};
+    db.users[saveData.uid] = Object.assign({}, cur, {
+      uid: saveData.uid,
+      name: saveData.name,
+      money: saveData.money,
+      rebirth: saveData.rebirth,
+      shopLv: saveData.shopLv,
+      role: cur.role || "none",
+      liveStatus: st,
+      lastActiveAt: Date.now(),
+      updatedAt: Date.now()
+    });
+  });
+}, 4000);
+
+window.renderUserManagePanel = async function() {
+  openModal("👤 プレイヤー一覧（リアルタイム状態同期中...）", "<p>最新状態を取得しています...</p>");
+  await pullCloud();
+  const now = Date.now();
+  const rows = Object.values(cloudCache.users || {}).map(u => {
+    const isBan = (cloudCache.banned || new Array()).includes(u.uid);
+    const rb = u.role === "sub" ? "[🛡️副] " : (u.role === "mini" ? "[🔰ミニ] " : "");
+    const isMe = (typeof saveData !== "undefined" && u.uid === saveData.uid);
+    const diff = isMe ? 0 : (now - (u.lastActiveAt || u.updatedAt || 0));
+    const isOnline = diff < 30000;
+    const statusText = isMe ? getMyExactLiveStatus() : (u.liveStatus || "🟡 オンライン（ロビー待機中）");
+    const badge = isOnline
+      ? ("<span style='background:#dcfce7;color:#15803d;padding:3px 10px;border-radius:99px;border:1px solid #86efac;'>" + statusText + "</span>")
+      : ("<span style='background:#f1f5f9;color:#64748b;padding:3px 10px;border-radius:99px;'>⚫ オフライン（" + formatOfflineTime(diff) + "）</span>");
+    return "<div class='list-card' style='flex-wrap:wrap;gap:6px;'><div>" +
+      "<div style='font-size:0.82rem;font-weight:bold;margin-bottom:5px;'>" + badge + "</div>" +
+      rb + "<strong>" + u.name + "</strong> " + (isBan ? "<b style='color:red;'>[BAN]</b>" : "") +
+      "<div style='font-size:0.82rem;margin-top:3px;'>所持: <b>" + Number(u.money || 0).toLocaleString() + "円</b> / 転生: <b>★" + (u.rebirth || 0) + "</b> / 店舗: <b>Lv." + (u.shopLv || 1) + "</b></div></div>" +
+      "<button class='w-btn w-blue' style='padding:6px 12px;' onclick='openUserControlPad(\"" + u.uid + "\")'>⚙️ 個別操作盤</button></div>";
+  }).join("");
+  openModal("👤 プレイヤー一覧（リアルタイム在席・プレイ状況）", rows || "<p>ユーザーなし</p>");
+};
+
+// 2. 新勉強機能：「📝 江戸前・全国一斉実力テスト（4教科10問・採点＆偏差値発表）」
+const EXAM_QUESTIONS_POOL = new Array(
+  { subj: "🇬🇧英語", q: "「図書館」を英語でタイピングせよ (l______)", ans: "library", isEng: true },
+  { subj: "🇬🇧英語", q: "「環境」を英語でタイピングせよ (e__________)", ans: "environment", isEng: true },
+  { subj: "🇬🇧英語", q: "「経験」を英語でタイピングせよ (e_________)", ans: "experience", isEng: true },
+  { subj: "🇬🇧英語", q: "「科学」を英語でタイピングせよ (s______)", ans: "science", isEng: true },
+  { subj: "🏯社会", q: "1603年に江戸幕府を開いた人物は？（ひらがな）", ans: "とくがわいえやす", isEng: false },
+  { subj: "🏯社会", q: "日本で一番面積が大きい都道府県は？（ひらがな）", ans: "ほっかいどう", isEng: false },
+  { subj: "🏯社会", q: "日本国憲法の三原則：国民主権・平和主義とあと1つは？（ひらがな）", ans: "きほんてきじんけんのそんちょう", isEng: false },
+  { subj: "🧪理科", q: "植物が光を受けてデンプンを作る働きは？（ひらがな）", ans: "こうごうせい", isEng: false },
+  { subj: "🧪理科", q: "地震のゆれの大きさを表す階級は？（ひらがな）", ans: "しんど", isEng: false },
+  { subj: "🧪理科", q: "水が100℃で沸騰して気体になったものは？（ひらがな）", ans: "すいじょうき", isEng: false },
+  { subj: "📖国語", q: "「一期一会」の読み方は？（ひらがな）", ans: "いちごいちえ", isEng: false },
+  { subj: "📖国語", q: "「温故知新」の読み方は？（ひらがな）", ans: "おんこちしん", isEng: false }
+);
+
+window.openSchoolExamHub = function() {
+  const best = saveData.examBestScore || 0;
+  const bestDev = saveData.examBestDev || 40;
+  openModal("📝 江戸前・全国一斉実力テスト（全10問・100点満点）",
+    "<div style='background:#eff6ff;border:2px solid #3b82f6;border-radius:12px;padding:12px;text-align:center;margin-bottom:12px;'>" +
+    "<div style='font-size:1.1rem;font-weight:bold;color:#1d4ed8;'>あなたの最高記録: <strong>" + best + "点</strong>（最高偏差値: <strong>" + bestDev + "</strong>）</div>" +
+    "<p style='font-size:0.84rem;color:#475569;margin:6px 0 10px;'>4教科から全10問が出題されます（制限時間60秒）。80点以上で合格ボーナス＋限定称号！</p>" +
+    "<button class='w-btn w-blue' style='font-size:1.1rem;padding:10px 26px;' onclick='startSchoolExamTest()'>✍️ 実力テストを開始する！</button></div>"
+  );
+};
+
+window.startSchoolExamTest = function() {
+  const questions = EXAM_QUESTIONS_POOL.slice().sort(() => Math.random() - 0.5).slice(0, 10);
+  let idx = 0, score = 0, time = 60.0, pos = 0, eng = null;
+  const wrongList = new Array();
+
+  function setupQ() {
+    const cur = questions[idx];
+    pos = 0;
+    eng = cur.isEng ? null : createTypingEngine(cur.ans);
+  }
+  setupQ();
+
+  function draw() {
+    const modal = document.getElementById("modal-box");
+    if (modal && modal.style.display === "none") { clearInterval(activeInterval); return; }
+    const cur = questions[idx];
+    let doneStr = "", leftStr = "";
+    if (cur.isEng) { doneStr = cur.ans.slice(0, pos); leftStr = cur.ans.slice(pos); }
+    else { const d = eng.getDisplay(); doneStr = d.done; leftStr = d.left; }
+
+    document.getElementById("modal-title").textContent = "📝 実力テスト（第 " + (idx + 1) + " / 10問 | 残り " + time.toFixed(1) + "秒）";
+    document.getElementById("modal-body").innerHTML =
+      "<div style='background:#0f172a;color:#fff;border:3px solid #38bdf8;border-radius:12px;padding:16px;text-align:center;'>" +
+      "<div style='display:flex;justify-content:space-between;font-size:0.85rem;color:#7dd3fc;margin-bottom:6px;'><span>科目: " + cur.subj + "</span><span>現在得点: " + score + "点</span></div>" +
+      "<div style='font-size:1.25rem;font-weight:900;color:#fef08a;margin-bottom:12px;'>Q" + (idx + 1) + ". " + cur.q + "</div>" +
+      "<div class='ro-target' style='font-size:1.5rem;letter-spacing:2px;'><span class='ro-done'>" + doneStr + "</span><span class='ro-left'>" + leftStr + "</span></div></div>" +
+      "<div style='text-align:center;margin-top:10px;'><button class='w-btn w-gray' onclick='skipExamQuestion()'>分からない（パスして次へ）</button></div>";
+    document.getElementById("modal-box").style.display = "flex";
+  }
+
+  function finishExam() {
+    clearInterval(activeInterval); activeInterval = null; window._rpgKeyFn = null;
+    const dev = Math.floor(35 + (score / 100) * 45 + (time > 0 ? Math.min(5, time / 10) : 0));
+    const grade = score >= 90 ? "S（学年1位・神童）" : (score >= 80 ? "A（特待生合格）" : (score >= 60 ? "B（合格圏内）" : "C（追試レベル）"));
+    const prize = score * 1000 + (score >= 80 ? 50000 : 0);
+    saveData.money += prize;
+    if (score > (saveData.examBestScore || 0)) saveData.examBestScore = score;
+    if (dev > (saveData.examBestDev || 0)) saveData.examBestDev = dev;
+    if (score >= 80) {
+      saveData.titles = saveData.titles || new Array("駆け出し板前");
+      if (!saveData.titles.includes("🎓 江戸前学園・首席合格者")) saveData.titles.push("🎓 江戸前学園・首席合格者");
+    }
+    SFX.win(); persist(true);
+    const reviewHtml = wrongList.length
+      ? ("<div style='text-align:left;background:#fef2f2;padding:8px;border-radius:8px;margin-top:8px;font-size:0.8rem;'><strong>📌 復習リスト（不正解・パス問題）:</strong>" +
+        wrongList.map(w => "<div>・" + w.q + " → <b>" + w.ans + "</b></div>").join("") + "</div>")
+      : "<div style='color:#16a34a;font-weight:bold;margin-top:8px;'>✨ 全問正解パーフェクト！！</div>";
+
+    openModal("🎓 実力テスト 成績発表＆通知表",
+      "<div style='text-align:center;padding:10px;'>" +
+      "<div style='font-size:2rem;font-weight:900;color:#dc2626;'>" + score + " 点 / 100点</div>" +
+      "<div style='font-size:1.1rem;font-weight:bold;color:#1d4ed8;margin:4px 0;'>推定偏差値: <strong>" + dev + "</strong> | 判定: <strong>" + grade + "</strong></div>" +
+      "<div style='color:#b45309;font-weight:bold;'>奨学金ボーナス: +" + prize.toLocaleString() + " 円 支給！</div>" +
+      reviewHtml +
+      "<div style='margin-top:12px;'><button class='w-btn w-blue' onclick='openSchoolExamHub()'>テストトップへ戻る</button></div></div>"
+    );
+  }
+
+  window.skipExamQuestion = function() {
+    SFX.miss();
+    wrongList.push(questions[idx]);
+    idx++;
+    if (idx >= questions.length) finishExam();
+    else { setupQ(); draw(); }
+  };
+
+  clearInterval(activeInterval);
+  window._rpgKeyFn = (k) => {
+    const cur = questions[idx];
+    if (cur.isEng) {
+      if (k.toLowerCase() === cur.ans[pos].toLowerCase()) {
+        SFX.type(); pos++; saveData.totalTyped++;
+        if (pos >= cur.ans.length) {
+          SFX.eat(); score += 10; idx++;
+          if (idx >= questions.length) { finishExam(); return; }
+          setupQ();
+        }
+        draw();
+      } else SFX.miss();
+    } else {
+      const res = eng.input(k);
+      if (res === "ok" || res === "done") {
+        SFX.type(); saveData.totalTyped++;
+        if (res === "done") {
+          SFX.eat(); score += 10; idx++;
+          if (idx >= questions.length) { finishExam(); return; }
+          setupQ();
+        }
+        draw();
+      } else SFX.miss();
+    }
+  };
+  draw();
+
+  activeInterval = setInterval(() => {
+    time -= 0.1;
+    if (time <= 0) finishExam();
+    else draw();
+  }, 100);
+};
+
+// 左下バーに「📝 全国実力テスト」ボタンを追加
+setInterval(() => {
+  const leftCorner = document.querySelector(".corner-left");
+  if (leftCorner && !document.getElementById("btn-school-exam")) {
+    const b = document.createElement("button");
+    b.id = "btn-school-exam";
+    b.className = "corner-btn cb-cyan";
+    b.style.background = "linear-gradient(135deg,#2563eb,#1e40af)";
+    b.textContent = "📝 全国実力テスト";
+    b.onclick = window.openSchoolExamHub;
+    leftCorner.appendChild(b);
+  }
+}, 1000);
