@@ -318,4 +318,230 @@ openFeature = function(type) {
   if (type === "derby") { window.openSuperSushiDerby(); return; }
   _origOpenFeatureClean(type);
 };
+// 1. 放置バイトの大幅弱体化（インフレ抑制・適正バランス化）
+const NERFED_STAFF_LIST = new Array(
+  { id: "st_1", name: "見習いホールスタッフ", icon: "🧑‍🍳", baseCost: 12000,    incomePerSec: 8 },
+  { id: "st_2", name: "ベテラン高速皿洗い",   icon: "🧼", baseCost: 60000,    incomePerSec: 40 },
+  { id: "st_3", name: "江戸前・熟練板前職人", icon: "🔪", baseCost: 250000,   incomePerSec: 180 },
+  { id: "st_4", name: "超特急バイク配達隊長", icon: "🛵", baseCost: 1000000,  incomePerSec: 750 },
+  { id: "st_5", name: "全自動寿司握りロボ",   icon: "🤖", baseCost: 4000000,  incomePerSec: 3000 },
+  { id: "st_6", name: "銀河AI寿司総支配人",   icon: "👑", baseCost: 15000000, incomePerSec: 12000 }
+);
 
+window.getTotalIdleIncomePerSec = function() {
+  saveData.staffLvs = saveData.staffLvs || {};
+  let sum = 0;
+  NERFED_STAFF_LIST.forEach(s => {
+    sum += s.incomePerSec * (saveData.staffLvs[s.id] || 0);
+  });
+  return sum;
+};
+
+window.renderIdleBaitOffice = function() {
+  saveData.staffLvs = saveData.staffLvs || {};
+  const perSec = window.getTotalIdleIncomePerSec();
+  const activeWorkers = NERFED_STAFF_LIST.filter(s => (saveData.staffLvs[s.id] || 0) > 0);
+  const sceneHtml = activeWorkers.length
+    ? activeWorkers.map(s => "<span style='margin:0 8px;font-size:1.5rem;'>" + s.icon + "<b style='font-size:0.75rem;'>Lv." + saveData.staffLvs[s.id] + "</b></span>").join("")
+    : "<span style='color:#64748b;font-size:0.85rem;'>まだアルバイトがいません</span>";
+
+  const rows = NERFED_STAFF_LIST.map(s => {
+    const lv = saveData.staffLvs[s.id] || 0;
+    const cost = Math.floor(s.baseCost * Math.pow(1.35, lv));
+    return "<div class='list-card' style='flex-wrap:wrap;gap:6px;'><div>" +
+      "<span style='font-size:1.2rem;'>" + s.icon + "</span> <strong>" + s.name + "</strong> (Lv." + lv + ")" +
+      "<div style='font-size:0.8rem;color:#15803d;'>自動収入: +" + (s.incomePerSec * lv).toLocaleString() + "円/秒（次Lv +" + s.incomePerSec.toLocaleString() + "円/秒）</div></div>" +
+      "<button class='w-btn w-green' " + (saveData.money < cost ? "disabled" : "") + " onclick='buyNerfedStaff(\"" + s.id + "\"," + cost + ")'>" +
+      (lv === 0 ? "雇用" : "LvUP") + " (" + cost.toLocaleString() + "円)</button></div>";
+  }).join("");
+
+  openModal("💼 放置アルバイト経営（バランス調整版）",
+    "<div style='background:#fffbeb;border:2px solid #d97706;border-radius:10px;padding:10px;text-align:center;margin-bottom:10px;'>" +
+    "<div style='font-weight:bold;color:#b45309;margin-bottom:4px;'>🏮 店内稼働状況（毎秒自動収入: +" + perSec.toLocaleString() + " 円/秒）</div>" +
+    "<div>" + sceneHtml + "</div></div>" + rows
+  );
+};
+
+window.buyNerfedStaff = function(id, cost) {
+  if (saveData.money < cost) return;
+  saveData.money -= cost;
+  saveData.staffLvs = saveData.staffLvs || {};
+  saveData.staffLvs[id] = (saveData.staffLvs[id] || 0) + 1;
+  SFX.win(); persist(true); window.renderIdleBaitOffice();
+};
+
+// 2. やりこみ実績ミッション（全10種・達成で永続単価+10%ずつ加算）
+const ACHIEVEMENTS_10 = new Array(
+  { id: "ac_1",  name: "初めての千本ノック", desc: "累計 1,000 打鍵を達成",      check: () => (saveData.totalTyped || 0) >= 1000,   reward: 20000 },
+  { id: "ac_2",  name: "神速の万打鍵職人",   desc: "累計 10,000 打鍵を達成",     check: () => (saveData.totalTyped || 0) >= 10000,  reward: 150000 },
+  { id: "ac_3",  name: "転生の始まり",       desc: "転生 ★1 を達成",             check: () => (saveData.rebirth || 0) >= 1,         reward: 50000 },
+  { id: "ac_4",  name: "輪廻の超越者",       desc: "転生 ★20 を達成",            check: () => (saveData.rebirth || 0) >= 20,        reward: 1000000 },
+  { id: "ac_5",  name: "転生カンスト神",     desc: "転生 ★100 を達成",           check: () => (saveData.rebirth || 0) >= 100,       reward: 10000000 },
+  { id: "ac_6",  name: "銀座の億万長者",     desc: "所持金 1,000万円 を突破",    check: () => (saveData.money || 0) >= 10000000,    reward: 500000 },
+  { id: "ac_7",  name: "家宝コレクター",     desc: "家宝・神具を 12種 集める",   check: () => (saveData.gachaBox || new Array()).length >= 12, reward: 300000 },
+  { id: "ac_8",  name: "神具コンプリート",   desc: "家宝・神具を 全24種 集める", check: () => (saveData.gachaBox || new Array()).length >= 24, reward: 5000000 },
+  { id: "ac_9",  name: "竜宮城制覇",         desc: "表ダンジョン 50層 到達",     check: () => (saveData.dungeonFloor || 1) >= 50,   reward: 400000 },
+  { id: "ac_10", name: "深淵アビスの覇王",   desc: "裏アビス 50層 到達",         check: () => (saveData.abyssFloor || 1) >= 50,     reward: 2000000 }
+);
+
+window.openAchievementsModal = function() {
+  saveData.claimedAch = saveData.claimedAch || new Array();
+  const rows = ACHIEVEMENTS_10.map(a => {
+    const done = a.check();
+    const claimed = saveData.claimedAch.includes(a.id);
+    return "<div class='list-card' style='background:" + (claimed ? "#f0fdf4" : "#fff") + ";'>" +
+      "<div><strong>🏆 " + a.name + "</strong> <span style='font-size:0.8rem;color:#64748b;'>(" + a.desc + ")</span>" +
+      "<div style='font-size:0.8rem;color:#b45309;'>報酬: +" + a.reward.toLocaleString() + "円 ＋ 永続単価 +10%</div></div>" +
+      "<button class='w-btn " + (claimed ? "w-gray" : (done ? "w-gold" : "w-blue")) + "' " + (!done || claimed ? "disabled" : "") +
+      " onclick='claimAchReward(\"" + a.id + "\"," + a.reward + ")'>" + (claimed ? "受取済" : (done ? "報酬受取！" : "未達成")) + "</button></div>";
+  }).join("");
+  openModal("🏆 寿司神の試練・やりこみ実績（達成数: " + saveData.claimedAch.length + " / 10）", rows);
+};
+
+window.claimAchReward = function(id, reward) {
+  saveData.claimedAch = saveData.claimedAch || new Array();
+  if (saveData.claimedAch.includes(id)) return;
+  saveData.claimedAch.push(id);
+  saveData.money += reward;
+  saveData.skills = saveData.skills || { atkUp: 0, timeUp: 0, goldUp: 0 };
+  saveData.skills.goldUp = (saveData.skills.goldUp || 0) + 1;
+  SFX.win(); spawnParticles(new Array("#facc15", "#22c55e"), 45); persist(true);
+  showQuickToast("🏆 実績達成！+" + reward.toLocaleString() + "円 ＆ 単価+10%！");
+  window.openAchievementsModal();
+};
+
+// 3. 無限エンドレス・サバイバルモード（1皿ごとに+1.2秒回復で限界挑戦）
+window.startEndlessSurvival = function() {
+  let plates = 0, time = 15.0, word = SUSHI_DEX[0], eng = null;
+  function nextW() {
+    const p = getCoursePool("normal");
+    word = p[Math.floor(Math.random() * p.length)];
+    eng = createTypingEngine(word.kana);
+  }
+  nextW();
+
+  function draw() {
+    const modal = document.getElementById("modal-box");
+    if (modal && modal.style.display === "none") { clearInterval(activeInterval); return; }
+    const d = eng.getDisplay();
+    document.getElementById("modal-title").textContent = "♾️ 無限サバイバル（記録: " + plates + "皿 / 自己ベスト: " + (saveData.endlessBest || 0) + "皿）";
+    document.getElementById("modal-body").innerHTML =
+      "<div style='background:#0f172a;color:#fff;border:3px solid #ef4444;border-radius:12px;padding:14px;text-align:center;'>" +
+      "<div style='font-size:1.3rem;font-weight:900;color:#facc15;'>残り時間: " + time.toFixed(1) + " 秒（1皿ごとに +1.2秒回復！）</div>" +
+      "<div style='margin:6px 0;'>" + renderSushiPlateArt(word.svg || word.id, word.plateTier || 1) + "</div>" +
+      "<div class='jp-target'>" + word.name + "</div>" +
+      "<div class='ro-target'><span class='ro-done'>" + d.done + "</span><span class='ro-left'>" + d.left + "</span></div></div>";
+    document.getElementById("modal-box").style.display = "flex";
+  }
+
+  clearInterval(activeInterval);
+  window._rpgKeyFn = (k) => {
+    const res = eng.input(k);
+    if (res === "ok" || res === "done") {
+      SFX.type(); saveData.totalTyped++;
+      if (res === "done") {
+        SFX.eat(); plates++; time = Math.min(20.0, time + 1.2);
+        if (plates > (saveData.endlessBest || 0)) saveData.endlessBest = plates;
+        nextW();
+      }
+      draw();
+    } else SFX.miss();
+  };
+  draw();
+
+  activeInterval = setInterval(() => {
+    time -= 0.1;
+    if (time <= 0) {
+      clearInterval(activeInterval); activeInterval = null; window._rpgKeyFn = null;
+      const prize = plates * 2500;
+      saveData.money += prize; SFX.win(); persist(true);
+      showQuickToast("♾️ サバイバル記録 " + plates + "皿！+" + prize.toLocaleString() + "円！");
+      closeModal();
+    } else draw();
+  }, 100);
+};
+
+// 左下バーに「🏆 実績」「♾️ 無限サバイバル」ボタンを追加
+setInterval(() => {
+  const leftCorner = document.querySelector(".corner-left");
+  if (leftCorner && !document.getElementById("btn-ach-hub")) {
+    const b1 = document.createElement("button");
+    b1.id = "btn-ach-hub"; b1.className = "corner-btn cb-gold";
+    b1.textContent = "🏆 やりこみ実績"; b1.onclick = window.openAchievementsModal;
+    leftCorner.appendChild(b1);
+
+    const b2 = document.createElement("button");
+    b2.id = "btn-endless-hub"; b2.className = "corner-btn cb-cyan";
+    b2.style.background = "linear-gradient(135deg,#b91c1c,#7f1d1d)";
+    b2.textContent = "♾️ 無限サバイバル"; b2.onclick = window.startEndlessSurvival;
+    leftCorner.appendChild(b2);
+  }
+}, 1000);
+// 4. やりこみ要素③：全国47都道府県・寿司チェーン全国制覇マップ
+const PREFECTURES_47 = new Array(
+  "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
+  "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
+  "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県", "静岡県", "愛知県",
+  "三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県", "和歌山県",
+  "鳥取県", "島根県", "岡山県", "広島県", "山口県",
+  "徳島県", "香川県", "愛媛県", "高知県",
+  "福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
+);
+
+window.openJapanConquestModal = function() {
+  saveData.conqueredPrefs = saveData.conqueredPrefs || new Array();
+  const count = saveData.conqueredPrefs.length;
+  const nextCost = Math.floor(30000 * Math.pow(1.18, count));
+
+  const gridHtml = "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-height:310px;overflow-y:auto;'>" +
+    PREFECTURES_47.map((pref, idx) => {
+      const owned = saveData.conqueredPrefs.includes(pref);
+      const canBuy = !owned && idx === count && saveData.money >= nextCost;
+      return "<button class='w-btn " + (owned ? "w-gold" : (canBuy ? "w-green" : "w-gray")) + "' " +
+        "style='padding:8px 4px;font-size:0.78rem;' " + (!canBuy ? "disabled" : "") +
+        " onclick='conquerPrefecture(\"" + pref + "\"," + nextCost + ")'>" +
+        (owned ? "✅ " : (idx === count ? "🚩 " : "🔒 ")) + pref + "</button>";
+    }).join("") + "</div>";
+
+  openModal("🗾 全国47都道府県・寿司チェーン制覇（" + count + " / 47 制覇）",
+    "<div style='background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:10px;margin-bottom:10px;text-align:center;'>" +
+    "<div style='font-weight:bold;color:#b45309;'>現在の全国制覇ボーナス：全お皿単価 ＋" + (count * 5) + "% UP！（最大 +235%）</div>" +
+    "<div style='font-size:0.82rem;color:#555;margin-top:4px;'>" +
+    (count < 47 ? ("次の出店先『<strong>" + PREFECTURES_47[count] + "</strong>』出店費用: <strong>" + nextCost.toLocaleString() + " 円</strong>") : "🎉 祝・全国47都道府県完全制覇達成！！") +
+    "</div></div>" + gridHtml
+  );
+};
+
+window.conquerPrefecture = function(pref, cost) {
+  saveData.conqueredPrefs = saveData.conqueredPrefs || new Array();
+  if (saveData.conqueredPrefs.includes(pref) || saveData.money < cost) return;
+  saveData.money -= cost;
+  saveData.conqueredPrefs.push(pref);
+  saveData.skills = saveData.skills || { atkUp: 0, timeUp: 0, goldUp: 0 };
+  saveData.skills.goldUp = (saveData.skills.goldUp || 0) + 0.5;
+  if (saveData.conqueredPrefs.length === 47) {
+    saveData.titles = saveData.titles || new Array("駆け出し板前");
+    if (!saveData.titles.includes("👑 日本全国寿司チェーン総帥")) {
+      saveData.titles.push("👑 日本全国寿司チェーン総帥");
+    }
+    showQuickToast("🎉 全国47都道府県制覇！特別称号獲得！");
+  } else {
+    showQuickToast("🗾 『" + pref + "』に新店舗を出店！（単価 +5%）");
+  }
+  SFX.win(); spawnParticles(new Array("#facc15", "#22c55e"), 40); persist(true);
+  window.openJapanConquestModal();
+};
+
+// 左下バーに「🗾 全国制覇」ボタンを追加
+setInterval(() => {
+  const leftCorner = document.querySelector(".corner-left");
+  if (leftCorner && !document.getElementById("btn-japan-hub")) {
+    const b = document.createElement("button");
+    b.id = "btn-japan-hub";
+    b.className = "corner-btn cb-green";
+    b.style.background = "linear-gradient(135deg,#059669,#047857)";
+    b.textContent = "🗾 全国47都道府県制覇";
+    b.onclick = window.openJapanConquestModal;
+    leftCorner.appendChild(b);
+  }
+}, 1000);
