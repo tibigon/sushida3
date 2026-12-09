@@ -72,6 +72,15 @@ function syncMyOnlineStatus() {
 setTimeout(syncMyOnlineStatus, 1500);
 setInterval(syncMyOnlineStatus, 5000);
 
+function formatOfflineTime(diffMs) {
+  const mins = Math.max(1, Math.floor(diffMs / 60000));
+  if (mins < 60) return mins + "分前";
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return hours + "時間前";
+  const days = Math.floor(hours / 24);
+  return days + "日前";
+}
+
 window.renderUserManagePanel = async function() {
   openModal("👤 プレイヤー一覧（最新状態取得中...）", "<p>サーバーと同期しています...</p>");
   await pullCloud();
@@ -83,7 +92,7 @@ window.renderUserManagePanel = async function() {
     const isOnline = diff < 25000;
     const badge = isOnline
       ? ("<span style='background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:99px;'>" + (u.liveStatus || "🟡 オンライン（ロビー待機中）") + "</span>")
-      : ("<span style='background:#f1f5f9;color:#64748b;padding:2px 8px;border-radius:99px;'>⚫ オフライン（" + Math.max(1, Math.floor(diff / 60000)) + "分前）</span>");
+      : ("<span style='background:#f1f5f9;color:#64748b;padding:2px 8px;border-radius:99px;'>⚫ オフライン（" + formatOfflineTime(diff) + "）</span>");
     return "<div class='list-card' style='flex-wrap:wrap;gap:6px;'><div>" +
       "<div style='font-size:0.8rem;font-weight:bold;margin-bottom:4px;'>" + badge + "</div>" +
       rb + "<strong>" + u.name + "</strong> " + (isBan ? "<b style='color:red;'>[BAN]</b>" : "") +
@@ -183,7 +192,6 @@ window.runSuperSushiDerby = function(pickIdx, bet) {
   }, 100);
 };
 
-// 全24種類の通常ガチャ（伝説の家宝＆神具コレクション）＋超豪華昇格演出
 const SUPER_TREASURES_24 = new Array(
   { id: "tr_01", name: "職人の竹巻きす",         rarity: "N",   bonus: 5 },
   { id: "tr_02", name: "檜の特製まな板",         rarity: "N",   bonus: 8 },
@@ -273,7 +281,7 @@ window.runDeluxeGachaAnim = function(times) {
   document.body.appendChild(ov);
   SFX.type();
 
-  setTimeout(() => {
+   setTimeout(() => {
     SFX.eat();
     const orb = document.getElementById("dg-orb");
     const txt = document.getElementById("dg-txt");
@@ -310,3 +318,4 @@ openFeature = function(type) {
   if (type === "derby") { window.openSuperSushiDerby(); return; }
   _origOpenFeatureClean(type);
 };
+
