@@ -545,3 +545,89 @@ setInterval(() => {
     leftCorner.appendChild(b);
   }
 }, 1000);
+// 1. 「制限時間追加（連打による時間回復・時間延長）」の完全廃止 ＆ 「豊洲セリ」削除
+setInterval(() => {
+  ["btn-toyosu-hub", "btn-endless-hub"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  });
+  // ゲーム中の連打メーターによる時間追加を無効化（常に0固定）
+  if (typeof saveData !== "undefined" && saveData.skills) {
+    saveData.skills.timeUp = 0;
+  }
+  const marks = document.querySelector(".streak-marks");
+  if (marks) {
+    marks.innerHTML = "<span>🔥 コンボ加速</span><span>⚡ フィーバー接近</span>";
+  }
+}, 400);
+
+// 制限時間追加が一切発生しないようにゲームタイマー制御を上書き
+if (typeof gState !== "undefined") {
+  let _lastFixedTime = 0;
+  setInterval(() => {
+    if (!gState.active) { _lastFixedTime = 0; return; }
+    if (_lastFixedTime > 0 && gState.timeLeft > _lastFixedTime) {
+      gState.timeLeft = _lastFixedTime;
+    }
+    _lastFixedTime = gState.timeLeft;
+  }, 50);
+}
+
+// 2. 新やりこみ要素：「🏯 江戸前・伝説の宝物庫コレクション（全12種）」
+const LEGEND_RELICS_12 = new Array(
+  { id: "rl_1",  name: "🗡️ 初代親方の柳刃包丁",   cond: "累計 500 打鍵達成",       ok: () => (saveData.totalTyped || 0) >= 500 },
+  { id: "rl_2",  name: "🍵 黄金の特上あがり湯呑", cond: "累計 2,500 打鍵達成",     ok: () => (saveData.totalTyped || 0) >= 2500 },
+  { id: "rl_3",  name: "🔥 炎の高速握り手甲",     cond: "最大コンボ 50 達成",      ok: () => (saveData.maxCombo || 0) >= 50 },
+  { id: "rl_4",  name: "⚡ 雷神の百連打はちまき", cond: "最大コンボ 150 達成",     ok: () => (saveData.maxCombo || 0) >= 150 },
+  { id: "rl_5",  name: "🏪 繁盛店の招き猫・金",   cond: "店舗 Lv.5 到達",          ok: () => (saveData.shopLv || 1) >= 5 },
+  { id: "rl_6",  name: "🛸 銀河本店の宇宙看板",   cond: "店舗 Lv.8（最大）到達",   ok: () => (saveData.shopLv || 1) >= 8 },
+  { id: "rl_7",  name: "⭐ 輪廻転生の勾玉",       cond: "転生 ★5 達成",            ok: () => (saveData.rebirth || 0) >= 5 },
+  { id: "rl_8",  name: "👑 創世神の黄金王冠",     cond: "転生 ★50 達成",           ok: () => (saveData.rebirth || 0) >= 50 },
+  { id: "rl_9",  name: "📖 江戸前寿司大百科",     cond: "図鑑 30種類 発見",        ok: () => Object.keys(saveData.zukan || {}).length >= 30 },
+  { id: "rl_10", name: "🌟 全ネタ制覇の巻物",     cond: "図鑑 80種類 発見",        ok: () => Object.keys(saveData.zukan || {}).length >= 80 },
+  { id: "rl_11", name: "🗾 日本列島黄金地図",     cond: "全国 20都道府県 制覇",    ok: () => (saveData.conqueredPrefs || new Array()).length >= 20 },
+  { id: "rl_12", name: "💎 天下統一の寿司神印",   cond: "全国 47都道府県 完全制覇",ok: () => (saveData.conqueredPrefs || new Array()).length >= 47 }
+);
+
+window.openRelicVaultModal = function() {
+  saveData.unlockedRelics = saveData.unlockedRelics || new Array();
+  let newlyUnlocked = 0;
+  LEGEND_RELICS_12.forEach(r => {
+    if (r.ok() && !saveData.unlockedRelics.includes(r.id)) {
+      saveData.unlockedRelics.push(r.id);
+      saveData.skills = saveData.skills || { atkUp: 0, timeUp: 0, goldUp: 0 };
+      saveData.skills.goldUp = (saveData.skills.goldUp || 0) + 1.5;
+      newlyUnlocked++;
+    }
+  });
+  if (newlyUnlocked > 0) {
+    SFX.win(); spawnParticles(new Array("#facc15", "#22c55e"), 45); persist(true);
+    showQuickToast("🏯 伝説の家宝を " + newlyUnlocked + "個 新たに解放！（単価UP）");
+  }
+
+  const cnt = saveData.unlockedRelics.length;
+  const rows = LEGEND_RELICS_12.map(r => {
+    const has = saveData.unlockedRelics.includes(r.id);
+    return "<div class='list-card' style='background:" + (has ? "#fffbeb" : "#f1f5f9") + ";opacity:" + (has ? "1" : "0.65") + ";'>" +
+      "<div><strong>" + r.name + "</strong> <span style='font-size:0.8rem;color:#64748b;'>（条件: " + r.cond + "）</span>" +
+      "<div style='font-size:0.8rem;color:#b45309;'>効果: 全お皿単価 +15% 永続UP</div></div>" +
+      "<span style='font-weight:bold;color:" + (has ? "#16a34a" : "#64748b") + ";'>" + (has ? "✅ 解放済" : "🔒 未達成") + "</span></div>";
+  }).join("");
+
+  openModal("🏯 江戸前・伝説の宝物庫（解放数: " + cnt + " / 12 | 単価 +" + (cnt * 15) + "%）", rows);
+};
+
+// 左下バーに「🏯 伝説の宝物庫」ボタンを追加
+setInterval(() => {
+  const leftCorner = document.querySelector(".corner-left");
+  if (leftCorner && !document.getElementById("btn-relic-vault")) {
+    const b = document.createElement("button");
+    b.id = "btn-relic-vault";
+    b.className = "corner-btn cb-gold";
+    b.style.background = "linear-gradient(135deg,#b45309,#78350f)";
+    b.style.color = "#fef08a";
+    b.textContent = "🏯 伝説の宝物庫(12種)";
+    b.onclick = window.openRelicVaultModal;
+    leftCorner.appendChild(b);
+  }
+}, 1000);
