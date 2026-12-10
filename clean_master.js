@@ -920,3 +920,62 @@ setInterval(() => {
     leftCorner.appendChild(b);
   }
 }, 1000);
+// 1. 管理者権限がないユーザーに管理者パネル・在席監視を表示させない完全ガード
+window._isVerifiedAdmin = function() {
+  if (typeof isAdminMode !== "undefined" && isAdminMode) return true;
+  if (typeof adminUnlocked !== "undefined" && adminUnlocked) return true;
+  if (localStorage.getItem("sushida3_admin_session") === "1") return true;
+  return false;
+};
+
+const _guardedUserManagePanel = window.renderUserManagePanel;
+window.renderUserManagePanel = async function() {
+  if (!window._isVerifiedAdmin()) {
+    if (typeof SFX !== "undefined") SFX.miss();
+    showQuickToast("⛔ 管理者権限が必要です");
+    return;
+  }
+  return _guardedUserManagePanel.apply(this, arguments);
+};
+
+// 2. ゲーム中の「時間追加（連打メーター時間回復＆時間延長スキル）」の完全抹消
+setInterval(() => {
+  // スキル一覧モーダル内の「制限時間延長」カードを完全に消去
+  document.querySelectorAll(".list-card").forEach(card => {
+    const txt = card.textContent || "";
+    if (txt.includes("制限時間") || txt.includes("時間延長")) {
+      card.remove();
+    }
+  });
+  // データ上の時間延長レベルも常に0へリセット
+  if (typeof saveData !== "undefined" && saveData.skills && saveData.skills.timeUp > 0) {
+    saveData.skills.timeUp = 0;
+  }
+}, 200);
+
+// プレイ中の残り時間が1ミリでも増える（時間追加される）のを強制ブロック
+let _strictTimeCap = 9999;
+setInterval(() => {
+  const gs = document.getElementById("game-screen");
+  const hudT = document.getElementById("hud-time");
+  if (!gs || gs.style.display === "none") {
+    _strictTimeCap = 9999;
+    return;
+  }
+  if (typeof gState !== "undefined" && gState.active) {
+    if (gState.timeLeft > _strictTimeCap) {
+      gState.timeLeft = _strictTimeCap;
+    } else {
+      _strictTimeCap = gState.timeLeft;
+    }
+  } else if (hudT) {
+    const curVal = parseFloat(hudT.textContent);
+    if (!isNaN(curVal)) {
+      if (curVal > _strictTimeCap) {
+        hudT.textContent = _strictTimeCap.toFixed(1);
+      } else {
+        _strictTimeCap = curVal;
+      }
+    }
+  }
+}, 40);
