@@ -192,3 +192,83 @@ setInterval(() => {
     lc.appendChild(b);
   }
 }, 1000);
+// ===== 6. 超高額資金消費エンドコンテンツ：「🌌 宇宙創世・銀河寿司帝国（最大1京円消費）」 =====
+const COSMIC_PROJECTS = [
+  { lv: 1,  name: "🛰️ 無重力回転寿司ステーション",     cost: 10000000000,       bonus: 100 },     // 100億
+  { lv: 2,  name: "🌕 月面・静かの海 寿司リゾート",     cost: 100000000000,      bonus: 300 },     // 1000億
+  { lv: 3,  name: "🔴 火星テラフォーミング寿司農園",   cost: 1000000000000,     bonus: 800 },     // 1兆
+  { lv: 4,  name: "🪐 土星の輪っか超巨大回転レーン",   cost: 10000000000000,    bonus: 2000 },    // 10兆
+  { lv: 5,  name: "☀️ 太陽エネルギー無限炙り炉",       cost: 100000000000000,   bonus: 5000 },    // 100兆
+  { lv: 6,  name: "🌌 天の川銀河・全星系フランチャイズ",cost: 500000000000000,   bonus: 15000 },   // 500兆
+  { lv: 7,  name: "🕳️ ブラックホール無限シャリ圧縮機", cost: 2000000000000000,  bonus: 40000 },   // 2000兆
+  { lv: 8,  name: "⏳ 次元超越・タイムトラベル本店",   cost: 5000000000000000,  bonus: 100000 },  // 5000兆
+  { lv: 9,  name: "✨ 全平行世界マルチバース寿司連合", cost: 8000000000000000,  bonus: 250000 },  // 8000兆
+  { lv: 10, name: "👑 ビッグバン・創世寿司ユニバース", cost: 10000000000000000, bonus: 1000000 }  // 1京円！
+];
+
+function formatJpBigMoney(num) {
+  if (num >= 10000000000000000) return (num / 10000000000000000) + "京円";
+  if (num >= 1000000000000) return (num / 1000000000000) + "兆円";
+  if (num >= 100000000) return (num / 100000000) + "億円";
+  return Number(num).toLocaleString() + "円";
+}
+
+window.openCosmicEmpireModal = function() {
+  const curLv = saveData.cosmicLv || 0;
+  let totalSpent = 0;
+  let totalBonus = 0;
+  COSMIC_PROJECTS.forEach(p => {
+    if (curLv >= p.lv) { totalSpent += p.cost; totalBonus += p.bonus; }
+  });
+
+  const rows = COSMIC_PROJECTS.map(p => {
+    const built = curLv >= p.lv;
+    const isNext = curLv + 1 === p.lv;
+    const canBuy = isNext && saveData.money >= p.cost;
+    return "<div class='list-card' style='background:" + (built ? "#faf5ff" : "#fff") + ";border-color:" + (built ? "#a855f7" : "#e2e8f0") + ";flex-wrap:wrap;gap:6px;'>" +
+      "<div><strong>Lv." + p.lv + " " + p.name + "</strong>" +
+      "<div style='font-size:0.8rem;color:#7e22ce;font-weight:bold;'>建設費: " + formatJpBigMoney(p.cost) + " / 単価 +" + p.bonus.toLocaleString() + "% UP</div></div>" +
+      "<button class='w-btn " + (built ? "w-gray" : (canBuy ? "w-gold" : "w-blue")) + "' " + (!canBuy ? "disabled" : "") +
+      " onclick='buildCosmicProject(" + p.lv + "," + p.cost + "," + p.bonus + ")'>" +
+      (built ? "✅ 建設済" : (isNext ? ("🚀 建設する (" + formatJpBigMoney(p.cost) + ")") : "🔒 前段階が必要")) + "</button></div>";
+  }).join("");
+
+  openModal("🌌 宇宙創世・銀河寿司帝国（投資総額: " + formatJpBigMoney(totalSpent) + "）",
+    "<div style='background:linear-gradient(135deg,#1e1b4b,#4c1d95);color:#fff;padding:12px;border-radius:10px;margin-bottom:10px;text-align:center;border:2px solid #c084fc;'>" +
+    "<div style='font-weight:900;color:#fef08a;font-size:1.05rem;'>現在の銀河帝国単価ボーナス：＋" + totalBonus.toLocaleString() + "% UP！</div>" +
+    "<div style='font-size:0.8rem;color:#e9d5ff;margin-top:4px;'>兆・京単位の莫大な資産を宇宙開発に投資しよう！Lv.10（1京円）達成で宇宙創世神の称号を授与！</div></div>" +
+    "<div style='max-height:330px;overflow-y:auto;'>" + rows + "</div>"
+  );
+};
+
+window.buildCosmicProject = function(lv, cost, bonus) {
+  if ((saveData.cosmicLv || 0) + 1 !== lv || saveData.money < cost) return;
+  saveData.money -= cost;
+  saveData.cosmicLv = lv;
+  saveData.skills = saveData.skills || { atkUp: 0, timeUp: 0, goldUp: 0 };
+  saveData.skills.goldUp = (saveData.skills.goldUp || 0) + (bonus / 10);
+  if (lv === 10) {
+    saveData.titles = saveData.titles || ["駆け出し板前"];
+    if (!saveData.titles.includes("🌌 1京円投資・宇宙創世神")) saveData.titles.push("🌌 1京円投資・宇宙創世神");
+    alert("🎉 祝・1京円投資達成！特別称号『🌌 1京円投資・宇宙創世神』を獲得しました！");
+  }
+  if (typeof SFX !== "undefined") SFX.win();
+  if (typeof spawnParticles !== "undefined") spawnParticles(["#c084fc", "#facc15", "#38bdf8"], 70);
+  persist(true);
+  window.openCosmicEmpireModal();
+};
+
+// 左下バーに「🌌 銀河帝国(1京円)」ボタンを設置
+setInterval(() => {
+  const lc = document.querySelector(".corner-left");
+  if (lc && !document.getElementById("btn-cosmic-empire")) {
+    const b = document.createElement("button");
+    b.id = "btn-cosmic-empire";
+    b.className = "corner-btn cb-purple";
+    b.style.background = "linear-gradient(135deg,#581c87,#312e81)";
+    b.style.color = "#fef08a";
+    b.textContent = "🌌 銀河帝国(1京円)";
+    b.onclick = window.openCosmicEmpireModal;
+    lc.appendChild(b);
+  }
+}, 1000);
