@@ -1,6 +1,6 @@
-// ===== clean_master.js (Part 1/3) =====
+// ===== clean_master.js (Part 1/2) =====
 
-// 1. 不要ボタン＆「制限時間延長」の完全消去
+// 1. 不要ボタン・放置バイト・制限時間追加の完全消去
 setInterval(() => {
   ["btn-arcade-hub", "btn-tower", "btn-sudden", "btn-fishing", "btn-endless-hub", "btn-toyosu-hub"].forEach(id => {
     const el = document.getElementById(id);
@@ -8,16 +8,22 @@ setInterval(() => {
   });
   document.querySelectorAll("button").forEach(b => {
     const t = b.textContent || "";
-    if (t.includes("遊技場") || t.includes("寿司タワー") || t.includes("サドンデス") || t.includes("四天王ボス") || t.includes("制限時間") || t.includes("時間延長")) {
+    if (t.includes("遊技場") || t.includes("寿司タワー") || t.includes("サドンデス") || t.includes("四天王ボス") || t.includes("制限時間") || t.includes("時間延長") || t.includes("バイト") || t.includes("アルバイト")) {
       b.remove();
     }
   });
   document.querySelectorAll(".list-card").forEach(card => {
     const t = card.textContent || "";
-    if (t.includes("制限時間") || t.includes("時間延長")) card.remove();
+    if (t.includes("制限時間") || t.includes("時間延長") || t.includes("バイト")) card.remove();
   });
-  if (typeof saveData !== "undefined" && saveData.skills) saveData.skills.timeUp = 0;
-}, 250);
+  if (typeof saveData !== "undefined") {
+    if (saveData.skills) saveData.skills.timeUp = 0;
+    saveData.staffLvs = {};
+  }
+}, 200);
+
+window.getTotalIdleIncomePerSec = function() { return 0; };
+window.renderIdleBaitOffice = function() { alert("⛔ アルバイト機能は廃止されました"); };
 
 // 2. ゲーム中の「時間追加（連打メーター時間回復）」を強制遮断
 let _capTime = 9999;
@@ -31,7 +37,22 @@ setInterval(() => {
   }
 }, 20);
 
-// 3. 在席＆プレイ中状況同期 ＋ 管理者専用プレイヤー一覧（60分以上は〇時間前/〇日前）
+// 3. ダンジョン・アビスでもらえる金額を全体的に大幅減額（獲得増加分の90%をカット＝元の1/10に制限）
+let _prevMoneySnap = null;
+setInterval(() => {
+  if (typeof saveData === "undefined" || typeof saveData.money !== "number") return;
+  if (_prevMoneySnap === null) { _prevMoneySnap = saveData.money; return; }
+  const mb = document.getElementById("modal-box");
+  const mt = document.getElementById("modal-title");
+  const inDungeon = mb && mb.style.display !== "none" && mt && ((mt.textContent || "").includes("ダンジョン") || (mt.textContent || "").includes("アビス"));
+  if (inDungeon && saveData.money > _prevMoneySnap) {
+    const gained = saveData.money - _prevMoneySnap;
+    saveData.money = _prevMoneySnap + Math.max(100, Math.floor(gained * 0.1));
+  }
+  _prevMoneySnap = saveData.money;
+}, 50);
+
+// 4. 在席＆プレイ中状況同期 ＋ 管理者専用プレイヤー一覧
 function formatOfflineTime(diffMs) {
   const mins = Math.max(1, Math.floor(diffMs / 60000));
   if (mins < 60) return mins + "分前";
@@ -70,7 +91,6 @@ setInterval(() => {
     });
   });
 }, 4000);
-// ===== clean_master.js (Part 2/3) =====
 
 window.renderUserManagePanel = async function() {
   const localHash = localStorage.getItem("sushida3_local_admin_hash");
@@ -109,36 +129,7 @@ window.renderUserManagePanel = async function() {
   }).join("");
   openModal("👤 プレイヤー一覧（管理者専用リアルタイム監視）", rows || "<p>ユーザーなし</p>");
 };
-
-// 4. 放置バイト弱体化（インフレ防止）
-const NERFED_STAFF = [
-  { id: "st_1", name: "見習いスタッフ", icon: "🧑‍🍳", cost: 12000, inc: 8 },
-  { id: "st_2", name: "高速皿洗い",     icon: "🧼", cost: 60000, inc: 40 },
-  { id: "st_3", name: "熟練板前職人",   icon: "🔪", cost: 250000, inc: 180 },
-  { id: "st_4", name: "バイク配達隊長", icon: "🛵", cost: 1000000, inc: 750 },
-  { id: "st_5", name: "寿司握りロボ",   icon: "🤖", cost: 4000000, inc: 3000 },
-  { id: "st_6", name: "銀河AI支配人",   icon: "👑", cost: 15000000, inc: 12000 }
-];
-window.getTotalIdleIncomePerSec = function() {
-  saveData.staffLvs = saveData.staffLvs || {};
-  return NERFED_STAFF.reduce((a, s) => a + s.inc * (saveData.staffLvs[s.id] || 0), 0);
-};
-window.renderIdleBaitOffice = function() {
-  saveData.staffLvs = saveData.staffLvs || {};
-  const rows = NERFED_STAFF.map(s => {
-    const lv = saveData.staffLvs[s.id] || 0;
-    const c = Math.floor(s.cost * Math.pow(1.35, lv));
-    return "<div class='list-card'><div>" + s.icon + " <strong>" + s.name + "</strong> (Lv." + lv + ")<div style='font-size:0.8rem;color:#15803d;'>+" + (s.inc * lv).toLocaleString() + "円/秒</div></div>" +
-      "<button class='w-btn w-green' " + (saveData.money < c ? "disabled" : "") + " onclick='buyStaffClean(\"" + s.id + "\"," + c + ")'>強化 (" + c.toLocaleString() + "円)</button></div>";
-  }).join("");
-  openModal("💼 放置アルバイト（毎秒 +" + window.getTotalIdleIncomePerSec().toLocaleString() + "円）", rows);
-};
-window.buyStaffClean = function(id, c) {
-  if (saveData.money < c) return;
-  saveData.money -= c; saveData.staffLvs[id] = (saveData.staffLvs[id] || 0) + 1;
-  SFX.win(); persist(true); window.renderIdleBaitOffice();
-};
-// ===== clean_master.js (Part 3/3) =====
+// ===== clean_master.js (Part 2/2) =====
 
 // 5. 勉強機能：「📝 全国実力テスト（10問・採点＆偏差値）」
 const EXAM_POOL = [
@@ -194,62 +185,80 @@ window.openSchoolExamHub = function() {
   activeInterval = setInterval(() => { time -= 0.1; if (time <= 0) finish(); else draw(); }, 100);
 };
 
-// 6. 超高額資金消費エンドコンテンツ：「🌌 宇宙創世・銀河寿司帝国（最大1京円消費）」
-const COSMIC_PROJECTS = [
-  { lv: 1,  name: "🛰️ 無重力回転寿司ステーション",     cost: 10000000000,       bonus: 100 },
-  { lv: 2,  name: "🌕 月面・静かの海 寿司リゾート",     cost: 100000000000,      bonus: 300 },
-  { lv: 3,  name: "🔴 火星テラフォーミング寿司農園",   cost: 1000000000000,     bonus: 800 },
-  { lv: 4,  name: "🪐 土星の輪っか超巨大回転レーン",   cost: 10000000000000,    bonus: 2000 },
-  { lv: 5,  name: "☀️ 太陽エネルギー無限炙り炉",       cost: 100000000000000,   bonus: 5000 },
-  { lv: 6,  name: "🌌 天の川銀河・全星系フランチャイズ",cost: 500000000000000,   bonus: 15000 },
-  { lv: 7,  name: "🕳️ ブラックホール無限シャリ圧縮機", cost: 2000000000000000,  bonus: 40000 },
-  { lv: 8,  name: "⏳ 次元超越・タイムトラベル本店",   cost: 5000000000000000,  bonus: 100000 },
-  { lv: 9,  name: "✨ 全平行世界マルチバース寿司連合", cost: 8000000000000000,  bonus: 250000 },
-  { lv: 10, name: "👑 ビッグバン・創世寿司ユニバース", cost: 10000000000000000, bonus: 1000000 }
-];
-
-function formatJpBigMoney(num) {
-  if (num >= 10000000000000000) return (num / 10000000000000000) + "京円";
-  if (num >= 1000000000000) return (num / 1000000000000) + "兆円";
-  if (num >= 100000000) return (num / 100000000) + "億円";
-  return Number(num).toLocaleString() + "円";
+// 6. 無限にお金を減らせるやりこみ：「⛩️ 黄金の寿司神殿・無限お賽銭（上限なし）」
+function formatJpInfiniteMoney(num) {
+  if (num >= 1e20) return (num / 1e20).toFixed(2) + "垓円";
+  if (num >= 1e16) return (num / 1e16).toFixed(2) + "京円";
+  if (num >= 1e12) return (num / 1e12).toFixed(2) + "兆円";
+  if (num >= 1e8)  return (num / 1e8).toFixed(2) + "億円";
+  return Math.floor(num).toLocaleString() + "円";
 }
 
-window.openCosmicEmpireModal = function() {
-  const curLv = saveData.cosmicLv || 0;
-  let totalSpent = 0, totalBonus = 0;
-  COSMIC_PROJECTS.forEach(p => { if (curLv >= p.lv) { totalSpent += p.cost; totalBonus += p.bonus; } });
-  const rows = COSMIC_PROJECTS.map(p => {
-    const built = curLv >= p.lv, isNext = curLv + 1 === p.lv, canBuy = isNext && saveData.money >= p.cost;
-    return "<div class='list-card' style='background:" + (built ? "#faf5ff" : "#fff") + ";flex-wrap:wrap;gap:6px;'>" +
-      "<div><strong>Lv." + p.lv + " " + p.name + "</strong>" +
-      "<div style='font-size:0.8rem;color:#7e22ce;font-weight:bold;'>建設費: " + formatJpBigMoney(p.cost) + " / 単価 +" + p.bonus.toLocaleString() + "% UP</div></div>" +
-      "<button class='w-btn " + (built ? "w-gray" : (canBuy ? "w-gold" : "w-blue")) + "' " + (!canBuy ? "disabled" : "") +
-      " onclick='buildCosmicProject(" + p.lv + "," + p.cost + "," + p.bonus + ")'>" +
-      (built ? "✅ 建設済" : (isNext ? ("🚀 建設する (" + formatJpBigMoney(p.cost) + ")") : "🔒 前段階が必要")) + "</button></div>";
-  }).join("");
-  openModal("🌌 宇宙創世・銀河寿司帝国（投資総額: " + formatJpBigMoney(totalSpent) + "）",
-    "<div style='background:linear-gradient(135deg,#1e1b4b,#4c1d95);color:#fff;padding:12px;border-radius:10px;margin-bottom:10px;text-align:center;'>" +
-    "<div style='font-weight:900;color:#fef08a;'>現在の銀河帝国単価ボーナス：＋" + totalBonus.toLocaleString() + "% UP！</div></div>" +
-    "<div style='max-height:330px;overflow-y:auto;'>" + rows + "</div>"
+function getShrineRankName(donated) {
+  if (donated >= 1e20) return "🌌 垓円超越・寿司宇宙創造神";
+  if (donated >= 1e16) return "👑 京円奉納・黄金神殿の最高神";
+  if (donated >= 1e12) return "💎 兆円大富豪・伝説の大神主";
+  if (donated >= 1e8)  return "🏯 億円寄進・江戸前筆頭宮司";
+  if (donated >= 1e6)  return "⛩️ 百万長者・特待奉納者";
+  return "🙏 駆け出し参拝者";
+}
+
+window.openInfiniteShrineModal = function() {
+  const donated = Number(saveData.shrineDonated || 0);
+  const shrineLv = Math.floor(Math.log10(Math.max(10, donated)) * 10);
+  const bonusPct = shrineLv * 25;
+  const curMoney = Math.floor(Number(saveData.money || 0));
+
+  openModal("⛩️ 黄金の寿司神殿・無限お賽銭（上限なし）",
+    "<div style='background:linear-gradient(135deg,#78350f,#b45309);color:#fff;padding:14px;border-radius:12px;text-align:center;border:3px solid #facc15;margin-bottom:12px;'>" +
+    "<div style='font-size:0.85rem;color:#fde68a;'>現在の神殿ランク</div>" +
+    "<div style='font-size:1.25rem;font-weight:900;color:#fff;margin:4px 0;'>" + getShrineRankName(donated) + "（神殿Lv." + shrineLv + "）</div>" +
+    "<div style='font-size:0.95rem;color:#fef08a;font-weight:bold;'>累計奉納総額: " + formatJpInfiniteMoney(donated) + "</div>" +
+    "<div style='font-size:0.85rem;color:#86efac;margin-top:4px;'>永続単価ボーナス: ＋" + bonusPct.toLocaleString() + "% UP！</div></div>" +
+    "<div style='text-align:center;font-weight:bold;margin-bottom:8px;'>現在の所持金: <span style='color:#dc2626;'>" + formatJpInfiniteMoney(curMoney) + "</span></div>" +
+    "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px;'>" +
+    "<button class='w-btn w-gold' style='padding:10px;' " + (curMoney < 100 ? "disabled" : "") + " onclick='donateInfiniteShrine(0.1)'>💰 所持金の 10% を奉納</button>" +
+    "<button class='w-btn w-gold' style='padding:10px;' " + (curMoney < 100 ? "disabled" : "") + " onclick='donateInfiniteShrine(0.5)'>💎 所持金の 50% を奉納</button>" +
+    "<button class='w-btn w-red' style='padding:10px;' " + (curMoney < 100 ? "disabled" : "") + " onclick='donateInfiniteShrine(0.9)'>🔥 所持金の 90% を奉納</button>" +
+    "<button class='w-btn w-red' style='padding:10px;' " + (curMoney < 100 ? "disabled" : "") + " onclick='donateInfiniteShrine(1.0)'>⚡ 全財産（100%）を奉納</button>" +
+    "</div>" +
+    "<div style='text-align:center;margin-top:10px;'>" +
+    "<button class='w-btn w-blue' style='width:100%;padding:9px;' onclick='donateCustomShrine()'>✍️ 好きな金額を入力して無限奉納する</button></div>"
   );
 };
 
-window.buildCosmicProject = function(lv, cost, bonus) {
-  if ((saveData.cosmicLv || 0) + 1 !== lv || saveData.money < cost) return;
-  saveData.money -= cost; saveData.cosmicLv = lv;
+window.donateInfiniteShrine = function(ratio) {
+  const cur = Math.floor(Number(saveData.money || 0));
+  if (cur < 100) return;
+  const amount = ratio >= 1.0 ? cur : Math.max(1, Math.floor(cur * ratio));
+  saveData.money -= amount;
+  saveData.shrineDonated = Number(saveData.shrineDonated || 0) + amount;
   saveData.skills = saveData.skills || { atkUp: 0, timeUp: 0, goldUp: 0 };
-  saveData.skills.goldUp = (saveData.skills.goldUp || 0) + (bonus / 10);
-  if (lv === 10) {
-    saveData.titles = saveData.titles || ["駆け出し板前"];
-    if (!saveData.titles.includes("🌌 1京円投資・宇宙創世神")) saveData.titles.push("🌌 1京円投資・宇宙創世神");
-    alert("🎉 祝・1京円投資達成！特別称号『🌌 1京円投資・宇宙創世神』を獲得しました！");
-  }
+  saveData.skills.goldUp = Math.floor(Math.log10(Math.max(10, saveData.shrineDonated)) * 25);
   if (typeof SFX !== "undefined") SFX.win();
-  persist(true); window.openCosmicEmpireModal();
+  if (typeof spawnParticles !== "undefined") spawnParticles(["#facc15", "#ef4444", "#ffffff"], 60);
+  persist(true);
+  window.openInfiniteShrineModal();
 };
 
-// 7. 左下バーに「📝 全国実力テスト」「🌌 銀河帝国(1京円)」を設置
+window.donateCustomShrine = function() {
+  const v = prompt("奉納する金額を数字で入力してください（上限なし）:", String(Math.floor(saveData.money || 0)));
+  if (!v) return;
+  const amount = Math.floor(Number(v));
+  if (isNaN(amount) || amount <= 0 || amount > saveData.money) {
+    alert("正しい金額を入力してください（所持金以内）");
+    return;
+  }
+  saveData.money -= amount;
+  saveData.shrineDonated = Number(saveData.shrineDonated || 0) + amount;
+  saveData.skills = saveData.skills || { atkUp: 0, timeUp: 0, goldUp: 0 };
+  saveData.skills.goldUp = Math.floor(Math.log10(Math.max(10, saveData.shrineDonated)) * 25);
+  if (typeof SFX !== "undefined") SFX.win();
+  persist(true);
+  window.openInfiniteShrineModal();
+};
+
+// 7. 左下バーに「📝 全国実力テスト」「⛩️ 無限お賽銭」を設置
 setInterval(() => {
   const lc = document.querySelector(".corner-left");
   if (lc && !document.getElementById("btn-school-exam")) {
@@ -258,13 +267,13 @@ setInterval(() => {
     b1.textContent = "📝 全国実力テスト"; b1.onclick = window.openSchoolExamHub;
     lc.appendChild(b1);
   }
-  if (lc && !document.getElementById("btn-cosmic-empire")) {
+  if (lc && !document.getElementById("btn-infinite-shrine")) {
     const b2 = document.createElement("button");
-    b2.id = "btn-cosmic-empire"; b2.className = "corner-btn cb-purple";
-    b2.style.background = "linear-gradient(135deg,#581c87,#312e81)";
+    b2.id = "btn-infinite-shrine"; b2.className = "corner-btn cb-gold";
+    b2.style.background = "linear-gradient(135deg,#b45309,#78350f)";
     b2.style.color = "#fef08a";
-    b2.textContent = "🌌 銀河帝国(1京円)";
-    b2.onclick = window.openCosmicEmpireModal;
+    b2.textContent = "⛩️ 無限お賽銭(やりこみ)";
+    b2.onclick = window.openInfiniteShrineModal;
     lc.appendChild(b2);
   }
 }, 1000);
