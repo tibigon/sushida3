@@ -177,3 +177,62 @@
   <script src="clean_master.js"></script>
 </body>
 </html>
+<!-- === コーヒークリッカー クロスオーバー連携モジュール === -->
+<div id="coffee-collab-widget" style="position:fixed; bottom:12px; right:12px; z-index:9999; display:flex; flex-direction:column; align-items:flex-end; gap:6px; font-family:sans-serif;">
+  <div id="coffee-collab-badge" style="display:none; background:linear-gradient(135deg,#4a2c18,#d97724); color:#ffdf8e; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:bold; box-shadow:0 4px 12px rgba(0,0,0,0.4); border:1px solid #f5b014;">
+    ☕ コラボ特典発動中！
+  </div>
+  <a href="https://github.io" target="_blank" style="background:linear-gradient(135deg,#5c3a21,#8c5a32); color:white; text-decoration:none; padding:10px 16px; border-radius:30px; font-weight:bold; font-size:13px; box-shadow:0 4px 15px rgba(0,0,0,0.4); border:2px solid #f5b014; display:flex; align-items:center; gap:6px;">
+    ☕ コーヒークリッカーで遊ぶ
+  </a>
+</div>
+
+<script>
+(function() {
+  try {
+    const coffeeRaw = localStorage.getItem('coffeeClickerUltimate');
+    if (!coffeeRaw) return;
+
+    const coffeeData = JSON.parse(coffeeRaw);
+    const totalCoffees = coffeeData.totalEarned || 0;
+    const badge = document.getElementById('coffee-collab-badge');
+
+    if (badge) {
+      badge.style.display = 'block';
+      badge.textContent = totalCoffees >= 10000
+        ? '☕ 伝説のバリスタコラボ特典発動中！'
+        : '☕ コーヒークリッカー連携特典発動中！';
+    }
+
+    // 1日1回、コラボログインボーナス（所持金）を自動付与
+    const today = new Date().toDateString();
+    const lastClaim = localStorage.getItem('sushida3_coffee_bonus_date');
+    if (lastClaim !== today) {
+      const bonusYen = totalCoffees >= 10000 ? 50000 : 15000;
+      localStorage.setItem('sushida3_coffee_bonus_date', today);
+
+      // スプシ打3のセーブデータ内の所持金(money/gold/yen等)を自動検出して加算
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key !== 'coffeeClickerUltimate' && key !== 'sushida3_coffee_bonus_date') {
+          try {
+            const val = JSON.parse(localStorage.getItem(key));
+            if (val && typeof val === 'object') {
+              if (typeof val.money === 'number') val.money += bonusYen;
+              else if (typeof val.gold === 'number') val.gold += bonusYen;
+              else if (typeof val.yen === 'number') val.yen += bonusYen;
+              localStorage.setItem(key, JSON.stringify(val));
+            }
+          } catch (e) {}
+        }
+      }
+
+      setTimeout(() => {
+        alert(`☕【コーヒークリッカー連携特典】\n姉妹作のプレイを確認しました！\nコラボ軍資金として +${bonusYen.toLocaleString()}円 を獲得しました！（※画面更新で反映されます）`);
+      }, 1500);
+    }
+  } catch (err) {
+    console.log('Collab check skipped:', err);
+  }
+})();
+</script>
