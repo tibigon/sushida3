@@ -3,26 +3,32 @@ async function sha256(text) {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+window.adminRole = "none";
+
 function updateAdminButtonVisibility() {
   const box = document.getElementById("admin-corner");
   if (!box) return;
   localStorage.removeItem("sushida3_is_owner_device");
 
-  const q = new URLSearchParams(window.location.search);
-  const isUrlOwner = q.get("owner") === "1";
-  const isCloudGod = cloudCache.godUid && cloudCache.godUid === saveData.uid;
-  const meCloud = (cloudCache.users || {})[saveData.uid];
-  const cloudRole = meCloud ? (meCloud.role || "none") : "none";
+  const myUid = (typeof saveData !== "undefined" && saveData.uid) ? String(saveData.uid) : "";
+  const godUid = (typeof cloudCache !== "undefined" && cloudCache.godUid) ? String(cloudCache.godUid) : "";
+  const isCloudGod = (myUid.length > 5 && godUid.length > 5 && myUid === godUid);
 
-  if (isCloudGod || adminRole === "god") {
+  const meCloud = (typeof cloudCache !== "undefined" && cloudCache.users && myUid) ? cloudCache.users[myUid] : null;
+  const cloudRole = meCloud ? (meCloud.role || "none") : "none";
+  const isVerifiedLocally = sessionStorage.getItem("sushida3_verified_role");
+
+  if (isCloudGod || isVerifiedLocally === "god") {
     adminRole = "god";
-  } else if (cloudRole === "sub" || cloudRole === "mini") {
-    adminRole = cloudRole;
+  } else if (cloudRole === "sub" || isVerifiedLocally === "sub") {
+    adminRole = "sub";
+  } else if (cloudRole === "mini" || isVerifiedLocally === "mini") {
+    adminRole = "mini";
   } else {
     adminRole = "none";
   }
 
-  if (isUrlOwner || adminRole === "god" || adminRole === "sub" || adminRole === "mini") {
+  if (adminRole === "god" || adminRole === "sub" || adminRole === "mini") {
     box.style.display = "flex";
     const label = adminRole === "sub" ? "🛡️ 副管理者パネル" : (adminRole === "mini" ? "🔰 ミニ管理者パネル" : "👑 管理者モード");
     box.innerHTML = "<button class='corner-btn cb-gold' onclick='openAdminHub()'>" + label + "</button>";
@@ -105,6 +111,7 @@ async function openAdminHub() {
     "</div>";
   openModal("👑 最高権力者ダッシュボード（全27機能）", gridHtml);
 }
+
 async function execAdminAction(act) {
   if (act === "money100k") { saveData.money += 100000; SFX.win(); persist(true); alert("+10万円！"); return; }
   if (act === "money1m") { saveData.money += 1000000; SFX.win(); persist(true); alert("+100万円！"); return; }
@@ -144,7 +151,6 @@ async function execAdminAction(act) {
   if (act === "troll") { renderTrollPanel(); return; }
   if (act === "users") { renderUserManagePanel(); return; }
 }
-
 async function renderLiveMonitor() {
   openModal("👁️ ライブ画面監視モニター", "<p>受信中...</p>");
   async function ref() {
@@ -175,6 +181,7 @@ function renderUserManagePanel() {
   }).join("");
   openModal("👤 プレイヤー一覧（個別操作盤）", rows || "<p>ユーザーなし</p>");
 }
+
 function openUserControlPad(uid) {
   const u = (cloudCache.users || {})[uid]; if (!u) return;
   const curRole = u.role || "none", isBan = (cloudCache.banned || new Array()).includes(uid);
@@ -185,7 +192,6 @@ function openUserControlPad(uid) {
   ).map(m => "<button class='w-btn " + m[2] + "' style='padding:5px 8px;font-size:0.78rem;' onclick='adminQuickMod(\"" + uid + "\",\"money_add\"," + m[1] + ")'>" + m[0] + "</button>").join("");
   const rbBtns = new Array(new Array("+1", 1), new Array("+5", 5), new Array("+10", 10), new Array("-1", -1), new Array("-5", -5)).map(r => "<button class='w-btn w-purple' style='padding:5px 9px;font-size:0.8rem;' onclick='adminQuickMod(\"" + uid + "\",\"rb_add\"," + r[1] + ")'>転生" + r[0] + "</button>").join("");
   const shopBtns = new Array(1, 2, 3, 4, 5, 6, 7, 8).map(n => "<button class='w-btn " + ((u.shopLv || 1) === n ? "w-red" : "w-orange") + "' style='padding:5px 8px;font-size:0.8rem;' onclick='adminQuickMod(\"" + uid + "\",\"shop_exact\"," + n + ")'>Lv." + n + "</button>").join("");
-
   const html =
     "<div style='background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:8px;margin-bottom:10px;font-size:0.88rem;'>" +
     "<strong>" + u.name + "</strong> | 所持: <b style='color:#b91c1c;'>" + Number(u.money || 0).toLocaleString() + "円</b> | 転生: <b>★" + (u.rebirth || 0) + "/100</b> | 店舗: <b>Lv." + (u.shopLv || 1) + "</b> | 合言葉: <b>" + (u.pin || "-") + "</b></div>" +
@@ -248,7 +254,9 @@ async function adminToggleBan(uid) {
 async function setupInitialGodPass() {
   const np = document.getElementById("init-god-pass").value.trim(); if (np.length < 4) return;
   const h = await sha256(np); localStorage.setItem("sushida3_local_admin_hash", h);
-  adminRole = "god"; cloudCache.godUid = saveData.uid; updateAdminButtonVisibility();
+  adminRole = "god"; cloudCache.godUid = saveData.uid;
+  sessionStorage.setItem("sushida3_verified_role", "god");
+  updateAdminButtonVisibility();
   await pushCloud(db => { db.adminHash = h; db.godUid = saveData.uid; });
   SFX.win(); openAdminHub();
 }
@@ -262,5 +270,7 @@ async function checkAdminPass() {
   } else if (cloudCache.subAdminHash && h === cloudCache.subAdminHash) adminRole = "sub";
   else if (cloudCache.miniAdminHash && h === cloudCache.miniAdminHash) adminRole = "mini";
   else { SFX.miss(); alert("パスワードが違います"); return; }
+
+  sessionStorage.setItem("sushida3_verified_role", adminRole);
   updateAdminButtonVisibility(); SFX.win(); openAdminHub();
 }
