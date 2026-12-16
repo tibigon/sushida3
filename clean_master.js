@@ -405,3 +405,287 @@ window.restoreFromFirstModal = async function() {
 window.addEventListener("load", () => {
   setTimeout(checkAndShowFirstLoginModal, 400);
 });
+// ===== 10. タイピング修正・管理者解任防止・新ガチャ追加パッチ (Part 1/2) =====
+
+// ① タイピングエンジン修正（「ん」の暴発防止・外来語対応・見やすいローマ字ガイド）
+const FIXED_ROMA_TABLE = Object.assign({}, typeof ROMA_TABLE !== "undefined" ? ROMA_TABLE : {}, {
+  "し":["shi","si"], "ち":["chi","ti"], "つ":["tsu","tu"], "ふ":["fu","hu"], "じ":["ji","zi"],
+  "しゃ":["sha","sya"], "しゅ":["shu","syu"], "しょ":["sho","syo"],
+  "ちゃ":["cha","tya"], "ちゅ":["chu","tyu"], "ちょ":["cho","tyo"],
+  "じゃ":["ja","zya"], "じゅ":["ju","zyu"], "じょ":["jo","zyo"],
+  "うぃ":["wi"], "うぇ":["we"], "うぉ":["wo"],
+  "てぃ":["thi"], "でぃ":["dhi"], "ちぇ":["che"], "しぇ":["she"], "じぇ":["je"],
+  "ヴ":["vu"], "ゔ":["vu"], "ん":["n","nn"]
+});
+
+window.createTypingEngine = function(rawKana) {
+  const kanaStr = (typeof kataToHira === "function")
+    ? kataToHira((rawKana || "").trim())
+    : (rawKana || "").trim();
+  const tokens = [];
+
+  for (let i = 0; i < kanaStr.length; ) {
+    const two = kanaStr.slice(i, i + 2);
+    if (FIXED_ROMA_TABLE[two]) {
+      tokens.push(FIXED_ROMA_TABLE[two].slice());
+      i += 2;
+      continue;
+    }
+    if (kanaStr[i] === "っ" && i + 1 < kanaStr.length) {
+      const nTwo = kanaStr.slice(i + 1, i + 3);
+      const nOne = kanaStr[i + 1];
+      const nextOpts = FIXED_ROMA_TABLE[nTwo] || FIXED_ROMA_TABLE[nOne];
+      if (nextOpts) {
+        const doubled = [];
+        nextOpts.forEach(opt => {
+          if (!"aiueon".includes(opt[0])) doubled.push(opt[0] + opt);
+        });
+        if (doubled.length > 0) {
+          tokens.push(doubled);
+          i += FIXED_ROMA_TABLE[nTwo] ? 3 : 2;
+          continue;
+        }
+      }
+      tokens.push(["ltu", "xtu"]);
+      i++;
+      continue;
+    }
+    if (FIXED_ROMA_TABLE[kanaStr[i]]) {
+      const opts = FIXED_ROMA_TABLE[kanaStr[i]].slice();
+      // 文末の「ん」は nn 必須、次が母音・な行・や行の「ん」も nn 必須にして暴発を防ぐ
+      if (kanaStr[i] === "ん") {
+        const nextCh = kanaStr[i + 1] || "";
+        if (!nextCh || "あいうえおなにぬねのやゆよん".includes(nextCh)) {
+          tokens.push(["nn"]);
+        } else {
+          tokens.push(["n", "nn"]);
+        }
+      } else {
+        tokens.push(opts);
+      }
+    } else {
+      tokens.push([kanaStr[i].toLowerCase()]);
+    }
+    i++;
+  }
+
+  return {
+    tokens,
+    tokIdx: 0,
+    charIdx: 0,
+    typedStr: "",
+    getDisplay() {
+      let rem = "";
+      for (let j = this.tokIdx; j < this.tokens.length; j++) {
+        rem += (j === this.tokIdx) ? this.tokens[j][0].slice(this.charIdx) : this.tokens[j][0];
+      }
+      return { done: this.typedStr, left: rem };
+    },
+    input(ch) {
+      if (this.tokIdx >= this.tokens.length) return "done";
+      const curList = this.tokens[this.tokIdx];
+
+      // 「ん」を 'n' 1回打った状態で、2打目に 'n' 以外の子音が来たら自動で次の文字へ進む
+      if (curList.includes("n") && curList.includes("nn") && this.charIdx === 1 && ch !== "n") {
+        this.tokIdx++;
+        this.charIdx = 0;
+        if (this.tokIdx >= this.tokens.length) return "done";
+        return this.input(ch);
+      }
+
+      const matched = curList.filter(opt => opt[this.charIdx] === ch);
+      if (matched.length === 0) return "miss";
+      this.tokens[this.tokIdx] = matched;
+      this.charIdx++;
+      this.typedStr += ch;
+      if (this.charIdx >= matched[0].length) {
+        this.tokIdx++;
+        this.charIdx = 0;
+        if (this.tokIdx >= this.tokens.length) return "done";
+      }
+      return "ok";
+    }
+  };
+};
+
+// ② お皿をレーンの一番右端から流す ＋ 漢字の横に打つひらがなを表示してズレを解消
+window.spawnSushi = function() {
+  const pool = getCoursePool(gState.course);
+  const w = pool[Math.floor(Math.random() * pool.length)];
+  gState.word = w;
+  gState.engine = window.createTypingEngine(w.kana);
+
+  const stage = document.getElementById("sushi-lane");
+  // レーンの実際の横幅の右端から出現させる
+  gState.plateX = stage ? (stage.clientWidth + 20) : 780;
+  const unit = document.getElementById("plate-unit");
+  if (unit) {
+    unit.style.left = "0px";
+    unit.style.transform = "translateX(" + gState.plateX + "px)";
+  }
+
+  document.getElementById("sushi-art-box").innerHTML = renderSushiPlateArt(w.svg || w.id, w.plateTier || 1);
+  // 名前と打つひらがなが違う場合は「厚焼き玉子（たまご）」のように両方表示する
+  const jpEl = document.getElementById("jp-target");
+  if (jpEl) {
+    jpEl.textContent = (w.name === w.kana) ? w.name : (w.name + "（" + w.kana + "）");
+  }
+  renderRoma();
+};
+
+// ③ 友達を管理者に任命したあと勝手に解任されるバグの修正
+window.persist = function(sync = false) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch (e) {}
+  if (typeof window.updateAllUI === "function") window.updateAllUI();
+
+  if (sync) {
+    pushCloud((db) => {
+      db.users = db.users || {};
+      const remote = db.users[saveData.uid];
+
+      // クラウド側で管理者権限(sub/mini)が設定されていたら、ローカルにも即反映して消さない
+      if (remote && remote.role && remote.role !== "none") {
+        saveData.role = remote.role;
+      }
+
+      if (remote && remote.adminEditedAt && remote.adminEditedAt !== saveData._lastAppliedEdit) {
+        saveData = Object.assign({}, saveData, remote, { _lastAppliedEdit: remote.adminEditedAt });
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+        if (typeof window.updateAllUI === "function") window.updateAllUI();
+        if (typeof window.updateAdminButtonVisibility === "function") window.updateAdminButtonVisibility();
+        return;
+      }
+
+      const finalRole = (remote && remote.role && remote.role !== "none") ? remote.role : (saveData.role || "none");
+      db.users[saveData.uid] = Object.assign({}, saveData, {
+        role: finalRole,
+        updatedAt: Date.now()
+      });
+    });
+  }
+};
+// ===== 10. タイピング修正・管理者解任防止・新ガチャ追加パッチ (Part 2/2) =====
+
+// ④ 新レアリティ「GOD」「COSMIC」の超強力限定キャラ4体をキャラ図鑑に追加
+if (typeof FIGHTER_DEX !== "undefined" && !FIGHTER_DEX.some(x => x.id === "f_susanoo")) {
+  FIGHTER_DEX.push(
+    { id: "f_susanoo",   name: "須佐之男・荒波大トロ神",     rarity: "GOD",    atk: 8500,  bonusGold: 450,  skill: "お皿単価 +450%（5.5倍！）" },
+    { id: "f_tsukuyomi", name: "月読・銀漢ウニイクラ皇",     rarity: "GOD",    atk: 11000, bonusGold: 600,  skill: "お皿単価 +600%（7.0倍！）" },
+    { id: "f_bigbang",   name: "ビッグバン超銀河寿司龍",     rarity: "COSMIC", atk: 25000, bonusGold: 1000, skill: "お皿単価 +1000%（11倍！！）" },
+    { id: "f_infinity",  name: "無限次元・極上寿司創造主",   rarity: "COSMIC", atk: 50000, bonusGold: 2000, skill: "お皿単価 +2000%（21倍！！）" }
+  );
+}
+
+// キャラ図鑑＆ガチャ画面を上書きして「🌌 宇宙創世・超神話ガチャ」を追加
+window.renderFighterMenu = function() {
+  syncFightersData();
+  const owned = {};
+  saveData.fighters.forEach(f => { owned[f.id] = f; });
+  const rColors = {
+    N: "#475569", R: "#0284c7", SR: "#7c3aed", SSR: "#d97706",
+    UR: "#dc2626", LR: "#db2777", GOD: "#ea580c", COSMIC: "#4f46e5"
+  };
+
+  const cards = FIGHTER_DEX.map(b => {
+    const own = owned[b.id];
+    const isL = saveData.activeFighterId === b.id;
+    const col = rColors[b.rarity] || "#475569";
+    if (!own) {
+      return "<div class='list-card' style='opacity:0.55;background:#f1f5f9;'><div><span style='background:" + col + ";color:#fff;padding:2px 6px;border-radius:4px;font-size:0.75rem;'>" + b.rarity + "</span> <strong>？？？未入手</strong><div style='font-size:0.78rem;'>スキル: " + b.skill + "</div></div><span>未所持</span></div>";
+    }
+    const maxLv = own.maxLv || 10;
+    const upCost = (own.lv || 1) * 5000;
+    return "<div class='list-card' style='border:2px solid " + (isL ? "#facc15" : "#cbd5e1") + ";background:" + (isL ? "#fffbeb" : "#fff") + ";flex-wrap:wrap;gap:8px;'>" +
+      "<div style='display:flex;align-items:center;gap:10px;'>" + renderFighterArt(b.id) +
+      "<div><span style='background:" + col + ";color:#fff;padding:2px 6px;border-radius:4px;font-size:0.75rem;font-weight:bold;'>" + b.rarity + "</span> " +
+      "<strong>" + b.name + "</strong> <span style='color:#db2777;font-weight:bold;'>[" + (own.dupes || 0) + "凸]</span>" +
+      "<div style='font-size:0.82rem;'>Lv.<strong>" + (own.lv || 1) + " / " + maxLv + "</strong> | 攻撃: " + ((b.atk * (own.lv || 1))).toLocaleString() + "</div>" +
+      "<div style='font-size:0.8rem;color:#b45309;font-weight:bold;'>固有効果: " + b.skill + "</div></div></div>" +
+      "<div style='display:flex;gap:5px;flex-wrap:wrap;'>" +
+      "<button class='w-btn " + (isL ? "w-red" : "w-blue") + "' style='padding:6px 10px;font-size:0.8rem;' onclick='saveData.activeFighterId=\"" + b.id + "\";SFX.win();persist(true);renderFighterMenu();'>" + (isL ? "★出撃リーダー中" : "⚔️ リーダーに選ぶ") + "</button>" +
+      "<button class='w-btn w-green' style='padding:6px 10px;font-size:0.8rem;' " + ((own.lv || 1) >= maxLv || saveData.money < upCost ? "disabled" : "") + " onclick='levelUpFighter(\"" + b.id + "\"," + upCost + ")'>LvUP (" + upCost.toLocaleString() + "円)</button></div></div>";
+  }).join("");
+
+  openModal("🐉 全20種キャラ図鑑＆2大召喚ガチャ",
+    // 既存の虹色召喚ガチャ
+    "<div style='background:linear-gradient(135deg,#1e1b4b,#701a75);color:#fff;padding:12px;border-radius:12px;text-align:center;margin-bottom:10px;border:3px solid #facc15;'>" +
+    "<div style='font-weight:bold;font-size:0.95rem;color:#fef08a;margin-bottom:4px;'>【第1弾】🌈 虹色召喚ガチャ（LR 1.5% / UR 5%）</div>" +
+    "<div style='display:flex;gap:8px;justify-content:center;flex-wrap:wrap;'>" +
+    "<button class='w-btn w-gold' style='font-size:0.92rem;padding:8px 14px;' " + (saveData.money < 20000 ? "disabled" : "") + " onclick='playCinematicGacha(1)'>🎰 1回 (2万円)</button>" +
+    "<button class='w-btn w-red' style='font-size:0.92rem;padding:8px 14px;' " + (saveData.money < 180000 ? "disabled" : "") + " onclick='playCinematicGacha(10)'>🌈 10連 (18万円)</button></div></div>" +
+    // 新しく追加した宇宙創世・超神話ガチャ
+    "<div style='background:linear-gradient(135deg,#090d16,#312e81,#831843);color:#fff;padding:12px;border-radius:12px;text-align:center;margin-bottom:12px;border:3px solid #38bdf8;box-shadow:0 0 15px rgba(56,189,248,0.4);'>" +
+    "<div style='font-weight:bold;font-size:0.95rem;color:#7dd3fc;margin-bottom:4px;'>【新登場】🌌 宇宙創世・超神話ガチャ（SSR以上確定！COSMIC 2% / GOD 8% / LR 15%）</div>" +
+    "<div style='display:flex;gap:8px;justify-content:center;flex-wrap:wrap;'>" +
+    "<button class='w-btn w-blue' style='font-size:0.92rem;padding:8px 14px;' " + (saveData.money < 500000 ? "disabled" : "") + " onclick='playCosmicMythGacha(1)'>🌌 超神話 1回 (50万円)</button>" +
+    "<button class='w-btn w-purple' style='font-size:0.92rem;padding:8px 14px;' " + (saveData.money < 4500000 ? "disabled" : "") + " onclick='playCosmicMythGacha(10)'>⚡ 超神話 10連 (450万円)</button></div></div>" +
+    cards
+  );
+};
+
+// 新ガチャの抽選＆演出処理
+window.playCosmicMythGacha = function(times) {
+  const cost = times === 10 ? 4500000 : 500000;
+  if (saveData.money < cost) return;
+  saveData.money -= cost;
+  syncFightersData();
+
+  const pulled = [];
+  let bestRank = 0;
+  const rankOrder = { SSR: 4, UR: 5, LR: 6, GOD: 7, COSMIC: 8 };
+
+  for (let i = 0; i < times; i++) {
+    const r = Math.random() * 100;
+    let rarity = "SSR";
+    if (r < 2) rarity = "COSMIC";
+    else if (r < 10) rarity = "GOD";
+    else if (r < 25) rarity = "LR";
+    else if (r < 55) rarity = "UR";
+
+    if (rankOrder[rarity] > bestRank) bestRank = rankOrder[rarity];
+    const pool = FIGHTER_DEX.filter(x => x.rarity === rarity);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const exist = saveData.fighters.find(x => x.id === pick.id);
+    if (exist) {
+      exist.dupes = (exist.dupes || 0) + 1;
+      exist.maxLv = Math.min(99, 10 + exist.dupes * 5);
+      pulled.push({ item: pick, isNew: false, maxLv: exist.maxLv });
+    } else {
+      saveData.fighters.push(Object.assign({ lv: 1, maxLv: 10, dupes: 0 }, pick));
+      pulled.push({ item: pick, isNew: true, maxLv: 10 });
+    }
+  }
+  persist(true);
+
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;background:#020617;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10020;text-align:center;padding:20px;";
+  ov.innerHTML = "<div style='font-size:4.5rem;'>🌌</div><h2 id='cosmic-cin-txt' style='font-size:1.8rem;color:#38bdf8;margin-top:12px;'>銀河の扉が開かれる……！</h2>";
+  document.body.appendChild(ov);
+  SFX.type();
+
+  setTimeout(() => {
+    SFX.eat();
+    const txt = document.getElementById("cosmic-cin-txt");
+    if (txt) {
+      txt.style.color = bestRank >= 8 ? "#38bdf8" : (bestRank >= 7 ? "#fb923c" : "#facc15");
+      txt.textContent = bestRank >= 8 ? "🌌⚡ 宇宙創造主 COSMIC 降臨！！ ⚡🌌" : (bestRank >= 7 ? "🔥👑 神話級 GOD 降臨！！ 👑🔥" : "🌈 超激レア降臨！！ 🌈");
+    }
+    spawnParticles(["#38bdf8", "#facc15", "#f43f5e", "#a855f7"], 100);
+  }, 1100);
+
+  setTimeout(() => {
+    ov.remove();
+    SFX.win();
+    const gridHtml = "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;max-height:360px;overflow-y:auto;'>" +
+      pulled.map(p =>
+        "<div style='background:#0f172a;color:#fff;border:2px solid " + (p.item.rarity === "COSMIC" || p.item.rarity === "GOD" ? "#38bdf8" : "#facc15") + ";border-radius:10px;padding:8px;text-align:center;'>" +
+        renderFighterArt(p.item.id) +
+        "<div style='font-size:0.75rem;color:#7dd3fc;font-weight:bold;'>[" + p.item.rarity + "] " + (p.isNew ? "🎉NEW!" : "✨限界突破 Lv." + p.maxLv) + "</div>" +
+        "<div style='font-size:0.82rem;font-weight:bold;'>" + p.item.name + "</div></div>"
+      ).join("") + "</div>" +
+      "<div style='text-align:center;margin-top:12px;'><button class='w-btn w-gold' onclick='renderFighterMenu()'>図鑑＆リーダー編成へ</button></div>";
+    openModal("🌌 宇宙創世・超神話ガチャ結果（" + times + "連）", gridHtml);
+  }, 2400);
+};
