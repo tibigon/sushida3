@@ -278,3 +278,130 @@ const _cornerInitTimer = setInterval(() => {
   }
   clearInterval(_cornerInitTimer);
 }, 500);
+// ===== 9. 初回ログイン・名前登録システム（ゲスト廃止パッチ） =====
+
+function checkAndShowFirstLoginModal() {
+  if (typeof saveData === "undefined") return;
+
+  // すでに名前が設定済み（「ゲスト_」で始まらない有効な名前がある）なら何もしない
+  const isRegistered = localStorage.getItem("sushida3_profile_registered") === "1";
+  const currentName = (saveData.name || "").trim();
+  if (isRegistered && currentName && !currentName.startsWith("ゲスト_")) {
+    return;
+  }
+
+  // 初期合言葉がなければ4桁の数字を用意
+  const defaultPin = (saveData.pin && saveData.pin !== "0000")
+    ? saveData.pin
+    : String(Math.floor(1000 + Math.random() * 9000));
+
+  // 閉じるボタンを隠した専用の初回登録モーダルを表示
+  const mb = document.getElementById("modal-box");
+  const mt = document.getElementById("modal-title");
+  const body = document.getElementById("modal-body");
+  if (!mb || !mt || !body) return;
+
+  const closeBtn = mb.querySelector(".modal-head button");
+  if (closeBtn) closeBtn.style.display = "none";
+
+  mt.textContent = "🍣 スプシ打3 へようこそ！プレイヤー登録";
+  body.innerHTML =
+    "<div style='text-align:center;padding:6px;'>" +
+    "<p style='font-weight:bold;margin-bottom:10px;color:#1e293b;'>最初にあなたの「プレイヤー名」と「合言葉」を決めてください！</p>" +
+    "<div style='margin-bottom:10px;text-align:left;'>" +
+    "<label style='font-size:0.85rem;font-weight:bold;display:block;margin-bottom:4px;'>👤 プレイヤー名（1〜14文字）</label>" +
+    "<input type='text' id='first-reg-name' class='name-input' style='width:100%;box-sizing:border-box;font-size:1rem;padding:8px;' placeholder='例：すし神たろう' maxlength='14'>" +
+    "</div>" +
+    "<div style='margin-bottom:14px;text-align:left;'>" +
+    "<label style='font-size:0.85rem;font-weight:bold;display:block;margin-bottom:4px;'>🔑 合言葉（データ復元用・4〜8文字）</label>" +
+    "<input type='text' id='first-reg-pin' class='name-input' style='width:100%;box-sizing:border-box;font-size:1rem;padding:8px;' value='" + defaultPin + "' maxlength='8'>" +
+    "<div style='font-size:0.78rem;color:#64748b;margin-top:3px;'>※別の端末で続きから遊ぶときに使います。メモしておいてね！</div>" +
+    "</div>" +
+    "<button class='w-btn w-gold' style='width:100%;padding:12px;font-size:1.05rem;margin-bottom:10px;' onclick='completeFirstRegistration()'>✨ この名前でゲームを始める！</button>" +
+    "<hr style='border:none;border-top:1px solid #e2e8f0;margin:10px 0;'>" +
+    "<div style='font-size:0.82rem;color:#475569;margin-bottom:6px;'>すでにデータがある人はこちら</div>" +
+    "<button class='w-btn w-green' style='width:100%;padding:9px;' onclick='restoreFromFirstModal()'>🔄 入力した名前と合言葉で続きから復元</button>" +
+    "</div>";
+
+  mb.style.display = "flex";
+}
+
+window.completeFirstRegistration = function() {
+  const nameIn = document.getElementById("first-reg-name");
+  const pinIn = document.getElementById("first-reg-pin");
+  const newName = (nameIn ? nameIn.value : "").trim();
+  const newPin = (pinIn ? pinIn.value : "").trim();
+
+  if (!newName) {
+    alert("プレイヤー名を入力してください！");
+    return;
+  }
+  if (newName.startsWith("ゲスト_")) {
+    alert("「ゲスト_」以外の好きな名前を入力してください！");
+    return;
+  }
+  if (!newPin || newPin.length < 4) {
+    alert("合言葉は4文字以上で入力してください！");
+    return;
+  }
+
+  saveData.name = newName;
+  saveData.pin = newPin;
+  localStorage.setItem("sushida3_profile_registered", "1");
+  localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+
+  // 閉じるボタンを元に戻してモーダルを閉じる
+  const closeBtn = document.querySelector("#modal-box .modal-head button");
+  if (closeBtn) closeBtn.style.display = "inline-block";
+  closeModal();
+
+  if (typeof window.updateAllUI === "function") window.updateAllUI(true);
+  if (typeof SFX !== "undefined") SFX.win();
+  persist(true);
+};
+
+window.restoreFromFirstModal = async function() {
+  const nameIn = document.getElementById("first-reg-name");
+  const pinIn = document.getElementById("first-reg-pin");
+  const targetName = (nameIn ? nameIn.value : "").trim();
+  const targetPin = (pinIn ? pinIn.value : "").trim();
+
+  if (!targetName || !targetPin) {
+    alert("復元したい「プレイヤー名」と「合言葉」を上の欄に入力してから押してください！");
+    return;
+  }
+
+  try {
+    const res = await fetch(CLOUD_URL, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      cloudCache = Object.assign(cloudCache, data);
+    }
+  } catch (e) {}
+
+  const users = Object.values(cloudCache.users || {});
+  const found = users.find(u => (u.name || "").trim() === targetName && String(u.pin || "").trim() === targetPin);
+  if (!found) {
+    if (typeof SFX !== "undefined") SFX.miss();
+    alert("一致するクラウドデータが見つかりませんでした。\n名前と合言葉をもう一度確認してください！");
+    return;
+  }
+
+  saveData = Object.assign({}, defaultSave, found);
+  localStorage.setItem("sushida3_profile_registered", "1");
+  localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+
+  const closeBtn = document.querySelector("#modal-box .modal-head button");
+  if (closeBtn) closeBtn.style.display = "inline-block";
+  closeModal();
+
+  if (typeof window.updateAllUI === "function") window.updateAllUI(true);
+  if (typeof window.updateAdminButtonVisibility === "function") window.updateAdminButtonVisibility();
+  if (typeof SFX !== "undefined") SFX.win();
+  alert("おかえりなさい " + saveData.name + " さん！データを復元しました！");
+};
+
+// 画面読み込み完了後に初回登録チェックを実行
+window.addEventListener("load", () => {
+  setTimeout(checkAndShowFirstLoginModal, 400);
+});
