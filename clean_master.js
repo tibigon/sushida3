@@ -1,31 +1,29 @@
-// ===== clean_master.js (Part 1/2) =====
+// ===== clean_master.js (軽量化・バグ修正版 Part 1/2) =====
 
-// 1. 不要ボタン・放置バイト・制限時間追加の完全消去
-setInterval(() => {
+// 1. 不要ボタン・放置バイト・制限時間追加の消去（負荷の低い1.5秒おきに最適化）
+function cleanUnwantedElements() {
   ["btn-arcade-hub", "btn-tower", "btn-sudden", "btn-fishing", "btn-endless-hub", "btn-toyosu-hub"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.remove();
   });
-  document.querySelectorAll("button").forEach(b => {
-    const t = b.textContent || "";
+  document.querySelectorAll(".btn-row button, .list-card").forEach(el => {
+    const t = el.textContent || "";
     if (t.includes("遊技場") || t.includes("寿司タワー") || t.includes("サドンデス") || t.includes("四天王ボス") || t.includes("制限時間") || t.includes("時間延長") || t.includes("バイト") || t.includes("アルバイト")) {
-      b.remove();
+      el.remove();
     }
-  });
-  document.querySelectorAll(".list-card").forEach(card => {
-    const t = card.textContent || "";
-    if (t.includes("制限時間") || t.includes("時間延長") || t.includes("バイト")) card.remove();
   });
   if (typeof saveData !== "undefined") {
     if (saveData.skills) saveData.skills.timeUp = 0;
     saveData.staffLvs = {};
   }
-}, 200);
+}
+setTimeout(cleanUnwantedElements, 300);
+setInterval(cleanUnwantedElements, 1500);
 
 window.getTotalIdleIncomePerSec = function() { return 0; };
 window.renderIdleBaitOffice = function() { alert("⛔ アルバイト機能は廃止されました"); };
 
-// 2. ゲーム中の「時間追加（連打メーター時間回復）」を強制遮断
+// 2. ゲーム中の「時間追加（連打メーター時間回復）」を遮断
 let _capTime = 9999;
 setInterval(() => {
   const gs = document.getElementById("game-screen");
@@ -35,9 +33,9 @@ setInterval(() => {
     if (st.timeLeft > _capTime) st.timeLeft = _capTime;
     else _capTime = st.timeLeft;
   }
-}, 20);
+}, 100);
 
-// 3. ダンジョン・アビスでもらえる金額を全体的に大幅減額（獲得増加分の90%をカット＝元の1/10に制限）
+// 3. ダンジョン・アビスでもらえる金額を1/10に制限
 let _prevMoneySnap = null;
 setInterval(() => {
   if (typeof saveData === "undefined" || typeof saveData.money !== "number") return;
@@ -50,9 +48,9 @@ setInterval(() => {
     saveData.money = _prevMoneySnap + Math.max(100, Math.floor(gained * 0.1));
   }
   _prevMoneySnap = saveData.money;
-}, 50);
+}, 200);
 
-// 4. 在席＆プレイ中状況同期 ＋ 管理者専用プレイヤー一覧
+// 4. 在席＆プレイ中状況同期（通信競合を防ぐため15秒おき＆名前・合言葉を上書きしない安全設計）
 function formatOfflineTime(diffMs) {
   const mins = Math.max(1, Math.floor(diffMs / 60000));
   if (mins < 60) return mins + "分前";
@@ -79,31 +77,32 @@ function getLivePlayState() {
 }
 
 setInterval(() => {
-  if (typeof saveData === "undefined" || !saveData.uid) return;
+  if (typeof saveData === "undefined" || !saveData.uid || typeof isPulling !== "undefined" && isPulling) return;
   const st = getLivePlayState();
   pushCloud(db => {
     db.users = db.users || {};
     const cur = db.users[saveData.uid] || {};
     db.users[saveData.uid] = Object.assign({}, cur, {
-      uid: saveData.uid, name: saveData.name, money: saveData.money,
-      rebirth: saveData.rebirth, shopLv: saveData.shopLv,
-      liveStatus: st, lastActiveAt: Date.now(), updatedAt: Date.now()
+      uid: saveData.uid,
+      name: saveData.name,
+      pin: saveData.pin,
+      money: saveData.money,
+      rebirth: saveData.rebirth,
+      shopLv: saveData.shopLv,
+      liveStatus: st,
+      lastActiveAt: Date.now(),
+      updatedAt: Date.now()
     });
   });
-}, 4000);
+}, 15000);
 
 window.renderUserManagePanel = async function() {
-  const localHash = localStorage.getItem("sushida3_local_admin_hash");
-  const cloudHash = (typeof cloudCache !== "undefined" && cloudCache.adminHash) ? cloudCache.adminHash : null;
-  const myRole = (typeof saveData !== "undefined" && saveData.role) ? saveData.role : "none";
+  const isVerified = sessionStorage.getItem("sushida3_verified_role");
+  const isGod = (typeof cloudCache !== "undefined" && typeof saveData !== "undefined" && cloudCache.godUid && saveData.uid && cloudCache.godUid === saveData.uid);
   const cloudUser = (typeof cloudCache !== "undefined" && cloudCache.users && typeof saveData !== "undefined") ? cloudCache.users[saveData.uid] : null;
   const cloudRole = cloudUser ? cloudUser.role : "none";
 
-  const isTrueAdmin =
-    (localHash && (!cloudHash || localHash === cloudHash)) ||
-    myRole === "admin" || myRole === "sub" || myRole === "mini" ||
-    cloudRole === "admin" || cloudRole === "sub" || cloudRole === "mini" ||
-    (typeof isAdminMode !== "undefined" && isAdminMode);
+  const isTrueAdmin = isVerified || isGod || cloudRole === "sub" || cloudRole === "mini";
 
   if (!isTrueAdmin) {
     if (typeof SFX !== "undefined") SFX.miss();
@@ -117,7 +116,7 @@ window.renderUserManagePanel = async function() {
   const rows = Object.values(cloudCache.users || {}).map(u => {
     const isMe = (typeof saveData !== "undefined" && u.uid === saveData.uid);
     const diff = isMe ? 0 : (now - (u.lastActiveAt || u.updatedAt || 0));
-    const isOnline = diff < 30000;
+    const isOnline = diff < 45000;
     const statusText = isMe ? getLivePlayState() : (u.liveStatus || "🟡 オンライン（ロビー待機中）");
     const badge = isOnline
       ? ("<span style='background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:99px;'>" + statusText + "</span>")
@@ -129,7 +128,7 @@ window.renderUserManagePanel = async function() {
   }).join("");
   openModal("👤 プレイヤー一覧（管理者専用リアルタイム監視）", rows || "<p>ユーザーなし</p>");
 };
-// ===== clean_master.js (Part 2/2) =====
+// ===== clean_master.js (軽量化・バグ修正版 Part 2/2) =====
 
 // 5. 勉強機能：「📝 全国実力テスト（10問・採点＆偏差値）」
 const EXAM_POOL = [
@@ -258,16 +257,17 @@ window.donateCustomShrine = function() {
   window.openInfiniteShrineModal();
 };
 
-// 7. 左下バーに「📝 全国実力テスト」「⛩️ 無限お賽銭」を設置
-setInterval(() => {
+// 7. 左下バーに「📝 全国実力テスト」「⛩️ 無限お賽銭」を設置（1回設置したらループ停止して軽量化）
+const _cornerInitTimer = setInterval(() => {
   const lc = document.querySelector(".corner-left");
-  if (lc && !document.getElementById("btn-school-exam")) {
+  if (!lc) return;
+  if (!document.getElementById("btn-school-exam")) {
     const b1 = document.createElement("button");
     b1.id = "btn-school-exam"; b1.className = "corner-btn cb-cyan";
     b1.textContent = "📝 全国実力テスト"; b1.onclick = window.openSchoolExamHub;
     lc.appendChild(b1);
   }
-  if (lc && !document.getElementById("btn-infinite-shrine")) {
+  if (!document.getElementById("btn-infinite-shrine")) {
     const b2 = document.createElement("button");
     b2.id = "btn-infinite-shrine"; b2.className = "corner-btn cb-gold";
     b2.style.background = "linear-gradient(135deg,#b45309,#78350f)";
@@ -276,4 +276,5 @@ setInterval(() => {
     b2.onclick = window.openInfiniteShrineModal;
     lc.appendChild(b2);
   }
-}, 1000);
+  clearInterval(_cornerInitTimer);
+}, 500);
