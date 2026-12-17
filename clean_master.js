@@ -279,3 +279,68 @@ window.persist = function(sync = false) {
     });
   }
 };
+// ===== ユーザーデータ自動登録 ＆ 「ユーザーなし」バグ即効修正パッチ =====
+
+// 1. 自分のデータをクラウド(db.users)へ確実に登録・同期する関数
+window.ensureMyUserRegistered = async function() {
+  if (typeof saveData === "undefined" || !saveData.uid) return;
+  await window.pushCloud((db) => {
+    db.users = db.users || {};
+    const cur = db.users[saveData.uid] || {};
+    db.users[saveData.uid] = Object.assign({}, cur, {
+      uid: saveData.uid,
+      name: saveData.name || "プレイヤー",
+      pin: saveData.pin || "1234",
+      money: Number(saveData.money || 0),
+      rebirth: Number(saveData.rebirth || 0),
+      shopLv: Number(saveData.shopLv || 1),
+      totalTyped: Number(saveData.totalTyped || 0),
+      role: (cur.role && cur.role !== "none") ? cur.role : (saveData.role || "none"),
+      lastActiveAt: Date.now(),
+      updatedAt: Date.now()
+    });
+  });
+};
+
+// 2. プレイヤー一覧画面（renderUserManagePanel）を上書きして「ユーザーなし」を防ぐ
+window.renderUserManagePanel = async function() {
+  openModal("👤 プレイヤー一覧（同期中...）", "<p style='text-align:center;'>最新データを取得・登録中...</p>");
+
+  // まず自分自身を確実にクラウドへ登録してから最新一覧を取得
+  await window.ensureMyUserRegistered();
+  if (typeof window.pullCloud === "function") {
+    await window.pullCloud();
+  }
+
+  // クラウドにデータがない場合でも最低限自分のデータは表示する
+  const usersMap = Object.assign({}, cloudCache.users || {});
+  if (typeof saveData !== "undefined" && saveData.uid && !usersMap[saveData.uid]) {
+    usersMap[saveData.uid] = saveData;
+  }
+
+  const userList = Object.values(usersMap).filter(u => u && u.uid);
+  const now = Date.now();
+
+  const rows = userList.map(u => {
+    const isMe = (typeof saveData !== "undefined" && u.uid === saveData.uid);
+    const diff = isMe ? 0 : (now - (u.lastActiveAt || u.updatedAt || 0));
+    const isOnline = diff < 60000;
+    const badge = isOnline
+      ? "<span style='background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:99px;'>🟢 オンライン</span>"
+      : "<span style='background:#f1f5f9;color:#64748b;padding:2px 8px;border-radius:99px;'>⚫ オフライン</span>";
+
+    const roleTag = u.role === "sub" ? "【🛡️副管理者】" : (u.role === "mini" ? "【🔰ミニ管理者】" : "");
+
+    return "<div class='list-card' style='flex-wrap:wrap;gap:6px;'><div>" +
+      "<div style='font-size:0.8rem;font-weight:bold;margin-bottom:4px;'>" + badge + " " + roleTag + "</div>" +
+      "<strong>" + (u.name || "名無し") + (isMe ? "（あなた）" : "") + "</strong>" +
+      "<div style='font-size:0.8rem;'>所持: " + Number(u.money || 0).toLocaleString() + "円 / 転生: ★" + (u.rebirth || 0) + "</div></div>" +
+      "<button class='w-btn w-blue' style='padding:6px 12px;' onclick='openUserControlPad(\"" + u.uid + "\")'>⚙️ 操作</button></div>";
+  }).join("");
+
+  openModal("👤 プレイヤー一覧（全" + userList.length + "人）", rows || "<p>ユーザーなし</p>");
+};
+
+// 3. 起動時と15秒ごとに自分の生存・データをクラウドへ同期
+setTimeout(window.ensureMyUserRegistered, 1200);
+setInterval(window.ensureMyUserRegistered, 15000);
