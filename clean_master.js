@@ -689,3 +689,209 @@ window.playCosmicMythGacha = function(times) {
     openModal("🌌 宇宙創世・超神話ガチャ結果（" + times + "連）", gridHtml);
   }, 2400);
 };
+// ===== 11. 実力テスト削除 ＆ 最高権力者（あなた）専用オートタイピング (前半) =====
+
+// 最高権力者（あなた1人）かどうかを判定する関数
+function isOnlyGodOwner() {
+  const verified = sessionStorage.getItem("sushida3_verified_role");
+  const isGodUid = (typeof cloudCache !== "undefined" && typeof saveData !== "undefined" && cloudCache.godUid && saveData.uid && cloudCache.godUid === saveData.uid);
+  const role = (typeof adminRole !== "undefined") ? adminRole : "none";
+  return !!(verified === "god" || isGodUid || role === "god");
+}
+
+// ① 「全国実力テスト」を削除
+window.openSchoolExamHub = function() {};
+setInterval(() => {
+  const b1 = document.getElementById("btn-school-exam");
+  if (b1) b1.remove();
+  document.querySelectorAll("button").forEach(b => {
+    if ((b.textContent || "").includes("実力テスト")) b.remove();
+  });
+}, 800);
+
+// ② あなた専用オートタイピング
+let autoTypeActive = false;
+let autoTypeTimer = null;
+
+function getAutoTypeIntervalMs() {
+  const lv = (typeof saveData !== "undefined" && saveData.autoTypeLv) ? saveData.autoTypeLv : 10;
+  return Math.max(25, Math.floor(240 - lv * 11));
+}
+
+window.toggleAutoTyping = function() {
+  if (!isOnlyGodOwner()) {
+    alert("⛔ 最高権力者専用機能です");
+    return;
+  }
+  autoTypeActive = !autoTypeActive;
+  const btn = document.getElementById("btn-auto-type");
+  if (btn) {
+    btn.textContent = autoTypeActive ? "👑 オート: ON" : "👑 オート: OFF";
+    btn.style.background = autoTypeActive ? "#16a34a" : "#475569";
+    btn.style.color = "#fff";
+  }
+  clearInterval(autoTypeTimer);
+  if (autoTypeActive) {
+    autoTypeTimer = setInterval(() => {
+      if (!gState || !gState.active || !gState.engine) return;
+      const disp = gState.engine.getDisplay();
+      if (disp && disp.left && disp.left.length > 0) {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: disp.left[0] }));
+      }
+    }, getAutoTypeIntervalMs());
+  }
+};
+
+// 最高権力者（あなた）のときだけボタンを表示し、副管理者や一般プレイヤーからは完全に隠す
+setInterval(() => {
+  const isGod = isOnlyGodOwner();
+  const header = document.querySelector("#game-screen .wood-header");
+  let btn = document.getElementById("btn-auto-type");
+
+  if (isGod && header) {
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "btn-auto-type";
+      btn.className = "w-btn w-gray";
+      btn.style.cssText = "padding:5px 10px;font-size:0.85rem;margin-left:6px;";
+      btn.textContent = autoTypeActive ? "👑 オート: ON" : "👑 オート: OFF";
+      btn.onclick = window.toggleAutoTyping;
+      header.appendChild(btn);
+    }
+  } else if (btn) {
+    btn.remove();
+  }
+
+  const lc = document.querySelector(".corner-left");
+  let upgBtn = document.getElementById("btn-auto-upgrade");
+  if (isGod && lc) {
+    if (!upgBtn) {
+      upgBtn = document.createElement("button");
+      upgBtn.id = "btn-auto-upgrade";
+      upgBtn.className = "corner-btn cb-gold";
+      upgBtn.textContent = "👑 オート速度設定";
+      upgBtn.onclick = window.openAutoUpgradeModal;
+      lc.appendChild(upgBtn);
+    }
+  } else if (upgBtn) {
+    upgBtn.remove();
+  }
+}, 800);
+
+window.openAutoUpgradeModal = function() {
+  if (!isOnlyGodOwner()) return;
+  const lv = (saveData.autoTypeLv || 10);
+  const spd = (1000 / getAutoTypeIntervalMs()).toFixed(1);
+  openModal("👑 最高権力者専用オート速度設定",
+    "<p style='text-align:center;font-weight:bold;'>現在 Lv." + lv + " / 20（約 " + spd + " 打/秒）</p>" +
+    "<div style='display:flex;gap:8px;justify-content:center;'>" +
+    "<button class='w-btn w-blue' onclick='setAdminAutoLv(5)'>Lv.5 (高速)</button>" +
+    "<button class='w-btn w-purple' onclick='setAdminAutoLv(12)'>Lv.12 (爆速)</button>" +
+    "<button class='w-btn w-gold' onclick='setAdminAutoLv(20)'>Lv.20 (神速MAX)</button></div>"
+  );
+};
+
+window.setAdminAutoLv = function(lv) {
+  if (!isOnlyGodOwner()) return;
+  saveData.autoTypeLv = lv;
+  if (typeof SFX !== "undefined") SFX.win();
+  persist(true);
+  if (autoTypeActive) { window.toggleAutoTyping(); window.toggleAutoTyping(); }
+  window.openAutoUpgradeModal();
+};
+// ===== 11. 途中終了でお金獲得 ＆ ランキング即時反映 (後半) =====
+
+// ③ クラウド上のランキングとユーザーデータを即時同期する関数
+window.syncRankingNow = function() {
+  if (typeof saveData === "undefined" || !saveData.uid) return;
+  pushCloud(db => {
+    db.users = db.users || {};
+    const cur = db.users[saveData.uid] || {};
+    db.users[saveData.uid] = Object.assign({}, cur, saveData, {
+      role: (cur.role && cur.role !== "none") ? cur.role : (saveData.role || "none"),
+      updatedAt: Date.now()
+    });
+
+    db.ranking = Object.values(db.users)
+      .filter(u => u && u.name && !String(u.name).startsWith("ゲスト_"))
+      .sort((a, b) => Number(b.money || 0) - Number(a.money || 0))
+      .slice(0, 50)
+      .map(u => ({
+        uid: u.uid,
+        name: u.name,
+        money: Number(u.money || 0),
+        rebirth: Number(u.rebirth || 0),
+        shopLv: Number(u.shopLv || 1),
+        totalTyped: Number(u.totalTyped || 0)
+      }));
+  });
+};
+
+// ④ 「やめる」ボタンを押したときも、そのまま精算処理（finishGame）へ進んでお金を獲得する
+window.abortGame = function() {
+  if (!gState || !gState.active) return;
+  window.finishGame(true);
+};
+
+window.finishGame = function(isFail) {
+  gState.active = false;
+  clearInterval(gState.timerId);
+  cancelAnimationFrame(gState.loopId);
+  clearInterval(autoTypeTimer);
+  autoTypeActive = false;
+
+  const autoBtn = document.getElementById("btn-auto-type");
+  if (autoBtn) {
+    autoBtn.textContent = "👑 オート: OFF";
+    autoBtn.style.background = "#475569";
+  }
+
+  document.getElementById("game-screen").style.display = "none";
+  document.getElementById("menu-screen").style.display = "block";
+
+  const fee = { easy: 3000, normal: 5000, hard: 10000, god: 20000 }[gState.course] || 3000;
+  const earned = Math.floor(Number(gState.score || 0));
+  const diff = earned - fee;
+
+  saveData.money = Number(saveData.money || 0) + earned;
+  persist(true);
+  window.syncRankingNow();
+  if (typeof SFX !== "undefined") SFX.win();
+
+  openModal("🍣 お会計結果",
+    "<div style='background:#fffbeb;border:3px solid #d97706;border-radius:12px;padding:16px;text-align:center;'>" +
+    "<div style='font-size:1.2rem;font-weight:900;color:#92400e;'>🧾 江戸前お会計伝票（" + (isFail ? "途中終了・精算" : "タイムアップ") + "）</div>" +
+    "<div style='font-size:1.8rem;font-weight:900;color:#b91c1c;margin:8px 0;'>獲得金額: ＋" + earned.toLocaleString() + " 円</div>" +
+    "<div style='font-size:0.9rem;color:#15803d;font-weight:bold;margin-bottom:6px;'>✅ 所持金とランキングに即時反映されました！</div>" +
+    "<div style='font-size:0.9rem;color:#555;'>コース基準額 " + fee.toLocaleString() + "円 との差額: <strong style='color:" + (diff >= 0 ? "#16a34a" : "#dc2626") + ";'>" + (diff >= 0 ? "+" + diff.toLocaleString() : diff.toLocaleString()) + " 円</strong></div></div>"
+  );
+};
+
+// ⑤ ランキングボタンを押したときに最新クラウドデータを取得して表示
+const _origOpenFeatureRank = typeof openFeature === "function" ? openFeature : null;
+window.openFeature = async function(feat) {
+  if (feat === "ranking") {
+    openModal("🏆 全国・リアルタイム長者ランキング", "<p style='text-align:center;'>最新データを同期中...</p>");
+    window.syncRankingNow();
+    await pullCloud();
+    const list = Object.values(cloudCache.users || {})
+      .filter(u => u && u.name && !String(u.name).startsWith("ゲスト_"))
+      .sort((a, b) => Number(b.money || 0) - Number(a.money || 0))
+      .slice(0, 30);
+
+    const html = list.length
+      ? list.map((u, idx) => {
+          const medal = idx === 0 ? "👑 1位" : (idx === 1 ? "🥈 2位" : (idx === 2 ? "🥉 3位" : (idx + 1) + "位"));
+          const isMe = (typeof saveData !== "undefined" && u.uid === saveData.uid);
+          return "<div class='list-card' style='border:2px solid " + (isMe ? "#facc15" : "#e2e8f0") + ";background:" + (isMe ? "#fffbeb" : "#fff") + ";'>" +
+            "<div><strong>" + medal + " " + u.name + (isMe ? "（あなた）" : "") + "</strong>" +
+            "<div style='font-size:0.82rem;color:#475569;'>転生 ★" + (u.rebirth || 0) + " / 店舗 Lv." + (u.shopLv || 1) + "</div></div>" +
+            "<div style='font-weight:900;color:#b91c1c;font-size:1.05rem;'>" + Number(u.money || 0).toLocaleString() + " 円</div></div>";
+        }).join("")
+      : "<p>まだランキングデータがありません。</p>";
+
+    openModal("🏆 全国・リアルタイム長者ランキング（TOP30）", html);
+    return;
+  }
+  if (_origOpenFeatureRank) return _origOpenFeatureRank(feat);
+};
