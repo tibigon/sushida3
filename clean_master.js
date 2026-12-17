@@ -1064,3 +1064,153 @@ window.openFeature = async function(feat) {
   }
   if (_origOpenFeatureRank) return _origOpenFeatureRank(feat);
 };
+// ===== 12. クラウド同期ズレ・データ衝突・先祖返り完全解消パッチ =====
+
+let _pushQueue = Promise.resolve();
+let _isSyncBusy = false;
+
+function setSyncStatus(text, color) {
+  const st = document.getElementById("cloud-status");
+  if (st) {
+    st.textContent = text;
+    st.style.color = color || "#16a34a";
+  }
+}
+
+// 1. 連続送信によるデータ衝突を防ぐ「順番待ちキュー式 pushCloud」に上書き
+window.pushCloud = function(fn) {
+  _pushQueue = _pushQueue.then(async () => {
+    _isSyncBusy = true;
+    setSyncStatus("同期中...", "#d97706");
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        // 送信直前に必ず最新のクラウドデータを取得してマージする
+        const res = await fetch(CLOUD_URL + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("fetch failed");
+        const latest = await res.json();
+        cloudCache = Object.assign(cloudCache, latest);
+
+        // 渡された更新処理を実行
+        if (typeof fn === "function") fn(cloudCache);
+
+        // チャットログ肥大化防止
+        if (cloudCache.chatLogs && cloudCache.chatLogs.length > 15) {
+          cloudCache.chatLogs = cloudCache.chatLogs.slice(-15);
+        }
+
+        // クラウドへ保存
+        const postRes = await fetch(CLOUD_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cloudCache)
+        });
+        if (!postRes.ok) throw new Error("post failed");
+
+        const nowStr = new Date().toLocaleTimeString("ja-JP", { hour12: false });
+        setSyncStatus("同期完了 (" + nowStr + ")", "#16a34a");
+
+        if (typeof applyIncomingCloudEffects === "function") applyIncomingCloudEffects();
+        if (typeof window.updateAllUI === "function") window.updateAllUI();
+        if (typeof window.updateAdminButtonVisibility === "function") window.updateAdminButtonVisibility();
+        break; // 成功したらループを抜ける
+      } catch (e) {
+        if (attempt === 2) {
+          setSyncStatus("同期再試行待ち", "#dc2626");
+        } else {
+          await new Promise(r => setTimeout(r, 400));
+        }
+      }
+    }
+    _isSyncBusy = false;
+  });
+  return _pushQueue;
+};
+
+// 2. 受信処理（pullCloud）も送信中（_isSyncBusy）は割り込まないように制御
+window.pullCloud = async function() {
+  if (isPulling || _isSyncBusy) return;
+  isPulling = true;
+  try {
+    const res = await fetch(CLOUD_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      cloudCache = Object.assign(cloudCache, data);
+
+      if (cloudCache.banner) {
+        const tb = document.getElementById("top-banner");
+        if (tb) tb.textContent = cloudCache.banner;
+      }
+
+      const nowStr = new Date().toLocaleTimeString("ja-JP", { hour12: false });
+      setSyncStatus("同期完了 (" + nowStr + ")", "#16a34a");
+
+      if (typeof applyIncomingCloudEffects === "function") applyIncomingCloudEffects();
+      if (typeof window.updateAdminButtonVisibility === "function") window.updateAdminButtonVisibility();
+      if (typeof checkSchoolTimeLock === "function") checkSchoolTimeLock();
+    }
+  } catch (e) {}
+  isPulling = false;
+};
+
+// 3. persist と syncRankingNow を統合し、二重通信による同期ズレをゼロにする
+window.persist = function(sync = false) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch (e) {}
+  if (typeof window.updateAllUI === "function") window.updateAllUI();
+
+  if (sync && typeof saveData !== "undefined" && saveData.uid) {
+    window.pushCloud((db) => {
+      db.users = db.users || {};
+      const remote = db.users[saveData.uid];
+
+      // 管理者権限の保護（クラウド側で任命されていたら消さない）
+      if (remote && remote.role && remote.role !== "none") {
+        saveData.role = remote.role;
+      }
+
+      // 管理者からのステータス編集（神の介入）があれば優先適用
+      if (remote && remote.adminEditedAt && remote.adminEditedAt !== saveData._lastAppliedEdit) {
+        saveData = Object.assign({}, saveData, remote, { _lastAppliedEdit: remote.adminEditedAt });
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+        return;
+      }
+
+      // 自分の最新データを保存
+      db.users[saveData.uid] = Object.assign({}, remote || {}, saveData, {
+        role: (remote && remote.role && remote.role !== "none") ? remote.role : (saveData.role || "none"),
+        lastActiveAt: Date.now(),
+        updatedAt: Date.now()
+      });
+
+      // ランキングも同時に最新化
+      db.ranking = Object.values(db.users)
+        .filter(u => u && u.name && !String(u.name).startsWith("ゲスト_"))
+        .sort((a, b) => Number(b.money || 0) - Number(a.money || 0))
+        .slice(0, 50)
+        .map(u => ({
+          uid: u.uid,
+          name: u.name,
+          money: Number(u.money || 0),
+          rebirth: Number(u.rebirth || 0),
+          shopLv: Number(u.shopLv || 1),
+          totalTyped: Number(u.totalTyped || 0)
+        }));
+    });
+  }
+};
+
+// syncRankingNow は persist(true) に一本化
+window.syncRankingNow = function() {
+  window.persist(true);
+};
+
+// 4. タブを閉じる・切り替える直前にも確実に保存を実行
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && typeof saveData !== "undefined") {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+    } catch (e) {}
+  }
+});
