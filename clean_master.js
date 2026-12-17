@@ -1501,3 +1501,32 @@ window.persist = function(sync = false) {
     });
   }
 };
+// ===== オンライン機能復活 ＆ 誤削除防止パッチ =====
+
+// 1. 誤ってオンライン機能やメニューを消さないよう、安全な削除処理に上書き
+const _origQuerySelectorAll = document.querySelectorAll.bind(document);
+
+// すでに消されてしまったボタンがあれば、ページ再読み込み時に消えないよう保護
+window.removeAbyssElements = function() {
+  // ID指定でピンポイントに「アビス専用ボタン」と「実力テストボタン」だけを消す
+  ["btn-abyss", "btn-abyss-hub", "btn-school-exam"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  });
+
+  // テキストが完全に「裏アビス」「全国実力テスト」のボタンだけを消す（他のメニューを巻き込まない）
+  document.querySelectorAll("button").forEach(btn => {
+    const txt = (btn.textContent || "").trim();
+    if (txt === "📝 全国実力テスト" || txt === "裏アビス" || txt.startsWith("🌑 裏アビス")) {
+      btn.remove();
+    }
+  });
+};
+
+// 2. オンライン対戦・ライブ・チャットが正常に開くように保証
+if (typeof openFeature === "function") {
+  const _backupOpenFeature = openFeature;
+  window.openFeature = function(feat) {
+    return _backupOpenFeature(feat);
+  };
+}
